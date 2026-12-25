@@ -1,0 +1,39 @@
+<div class="page-heading"><span class="large-icon"><app-icon name="upload"/></span>
+  <div><span class="eyebrow">ابزارهای داده</span><h1>ورود داده</h1><p>فایل را پیش‌نمایش کنید و پس از بررسی ردیف‌ها ثبت کنید.</p></div>
+</div>
+<section class="panel">
+  <h2>دسته جدید</h2>
+  <div class="filter-form">
+    <label>نوع داده<select [value]="type()" (change)="changeType($any($event.target).value)">
+      @for (t of types; track t.key) { <option [value]="t.key">{{ t.label }}</option> }
+    </select></label>
+    <button class="quiet-btn" (click)="template()"><app-icon name="file"/> دریافت قالب CSV</button>
+  </div>
+  <label class="file-drop"><app-icon name="upload"/><strong>انتخاب فایل CSV یا Excel</strong>
+    <span>حداکثر یک مگابایت و ۲۰۰۰ ردیف</span>
+    <input type="file" accept=".csv,.xls,.xlsx" (change)="chooseFile($event)">
+  </label>
+  <div class="button-row"><button class="primary-btn" [disabled]="!file() || busy()" (click)="preview()">پیش‌نمایش</button></div>
+  @if (error()) { <div class="notice" role="alert">{{ error() }}</div> }
+  @if (message()) { <div class="success" role="status">{{ message() }}</div> }
+</section>
+@if (batch(); as b) {
+  <section class="panel">
+    <div class="panel-heading"><div><h2>جزئیات دسته</h2><p class="muted">{{ display(b['status']) }} · {{ display(b['rowCount']) }} ردیف · {{ display(b['errorCount']) }} خطا</p></div>
+      @if (b['status'] === 'PREVIEW') { <button class="primary-btn" [disabled]="busy()" (click)="commit()">ثبت دسته</button> }
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>ردیف</th><th>مقدار اول</th><th>مقدار دوم</th><th>خطا</th><th>شناسه ثبت</th></tr></thead>
+      <tbody>@for (r of rows(); track $index) {
+        <tr><td>{{ display(r['rowNumber']) }}</td><td>{{ display(r['field1']) }}</td><td>{{ display(r['field2']) }}</td>
+          <td>{{ display(r['error']) }}</td><td class="id-cell">{{ display(r['createdId']) }}</td></tr>
+      }</tbody></table></div>
+  </section>
+}
+<section class="panel"><h2>تاریخچه ورود</h2>
+  <div class="table-wrap"><table><thead><tr><th>نوع</th><th>وضعیت</th><th>ردیف‌ها</th><th>زمان</th><th></th></tr></thead>
+    <tbody>@for (b of batches(); track b['id']) {
+      <tr><td>{{ display(b['type']) }}</td><td>{{ display(b['status']) }}</td><td>{{ display(b['rowCount']) }}</td>
+        <td>{{ display(b['createdAt']) }}</td><td><button class="quiet-btn" (click)="select(b)">جزئیات</button></td></tr>
+    } @empty { <tr><td colspan="5" class="empty-state">دسته‌ای وجود ندارد.</td></tr> }</tbody>
+  </table></div>
+</section>

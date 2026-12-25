@@ -1,0 +1,36 @@
+<div class="page-heading">
+  <span class="large-icon"><app-icon name="chart"/></span>
+  <div><span class="eyebrow">تحلیل کسب‌وکار</span><h1>گزارش‌های عملیاتی</h1><p>خلاصه حوزه‌ها در بازه انتخاب‌شده و تصویر وضعیت جاری.</p></div>
+</div>
+<section class="panel">
+  <form class="filter-form" (ngSubmit)="load()">
+    <label>از تاریخ<input type="date" name="from" [(ngModel)]="from"></label>
+    <label>تا تاریخ<input type="date" name="to" [(ngModel)]="to"></label>
+    <button class="primary-btn" [disabled]="loading()"><app-icon name="chart"/> دریافت گزارش</button>
+  </form>
+  @if (error()) { <div class="notice" role="alert">{{ error() }}</div> }
+  @if (data(); as report) {
+    <p class="muted">بازه {{ report.from }} تا {{ report.to }} بر اساس UTC</p>
+  }
+</section>
+<div class="report-grid">
+  @for (group of groups(); track group.label) {
+    <section class="panel">
+      <h2>{{ group.label }}</h2>
+      @if (group.rows.length) {
+        @if (group.bars.length) {
+          <div class="bar-list" aria-label="نمودار تعداد">
+            @for (bar of group.bars; track $index) {
+              <div class="bar-item"><span>{{ bar.title }}</span><strong>{{ display(bar.count) }}</strong>
+                <div class="bar-track"><div class="bar-fill" [style.width.%]="bar.width"></div></div>
+              </div>
+            }
+          </div>
+        }
+        <div class="table-wrap"><table><thead><tr>@for (c of group.columns; track c) { <th>{{ label(c) }}</th> }</tr></thead>
+          <tbody>@for (row of group.rows; track $index) { <tr>@for (c of group.columns; track c) { <td>{{ display(row[c]) }}</td> }</tr> }</tbody>
+        </table></div>
+      } @else { <p class="muted">داده‌ای در این بخش وجود ندارد.</p> }
+    </section>
+  } @empty { @if (!loading()) { <p class="muted">گزارشی برای نمایش دریافت نشده است.</p> } }
+</div>

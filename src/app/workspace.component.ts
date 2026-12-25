@@ -1,0 +1,192 @@
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { KeyValuePipe } from '@angular/common';
+import { forkJoin } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { PlatformApi, Row, errorMessage } from './api';
+import { Action, catalog, crossLinks, Field, relatedPaths, Resource } from './catalog';
+import { display, label } from './labels';
+import { IconComponent } from './icon.component';
+import { ReportsComponent } from './reports.component';
+import { MarkdownComponent } from './markdown.component';
+
+@Component({
+  imports: [FormsModule, KeyValuePipe, IconComponent, ReportsComponent, MarkdownComponent],
+  templateUrl: './workspace.component.html'
+})
+export class WorkspaceComponent {
+  section = input.required<string>();
+  private api = inject(PlatformApi);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  config = computed(() => catalog[this.section()]);
+  index = signal(0);
+  resource = computed(() => this.config()?.resources[this.index()]);
+  rows = signal<Row[]>([]);
+  selected = signal<Row | null>(null);
+  loading = signal(false);
+  error = signal('');
+  message = signal('');
+  search = signal('');
+  parent = signal('');
+  page = signal(0);
+  action = signal<Action | null>(null);
+  values: Record<string, unknown> = {};
+  formError = signal('');
+  busy = signal(false);
+  preparing = signal(false);
+  overview = signal<Row | null>(null);
+  overviewLoading = signal(false);
+  private request = 0;
+  private formVersion = 0;
+  label = label;
+  display = display;
+  filtered = computed(() => {
+    const q = this.search().trim().toLocaleLowerCase('fa');
+    const columns = this.resource()?.columns ?? [];
+    return q ? this.rows().filter(row => columns.some(k => display(row[k]).toLocaleLowerCase('fa').includes(q))) : this.rows();
+  });
+  visible = computed(() => this.filtered().slice(this.page() * 20, this.page() * 20 + 20));
+  pageCount = computed(() => Math.max(1, Math.ceil(this.filtered().length / 20)));
+  constructor() {
+    effect(() => {
+      this.section();
+      untracked(() => {
+        this.index.set(0); this.reset();
+        const query = this.route.snapshot.queryParamMap;
+        const target = this.config()?.resources.findIndex(r => r.path === query.get('resource')) ?? -1;
+        if (target >= 0 && query.get('parent')) {
+          this.index.set(target); this.parent.set(query.get('parent') ?? '');
+        }
+        this.load();
+      });
+    });
+  }
+  reset() {
+    this.parent.set(''); this.search.set(''); this.page.set(0); this.selected.set(null);
+    this.rows.set([]); this.error.set(''); this.message.set(''); this.action.set(null); this.overview.set(null); this.formVersion++;
+  }
+  choose(index: number) { this.index.set(index); this.reset(); this.load(); }
+  load() {
+    const current = ++this.request;
+    const res = this.resource();
+    this.error.set(''); this.selected.set(null); this.page.set(0);
+    if (!res || (res.parent && !this.parent().trim())) { this.rows.set([]); this.loading.set(false); return; }
+    const path = res.path.replace('{parent}', encodeURIComponent(this.parent().trim()));
+    this.loading.set(true);
+    this.api.get<Row[]>(path).subscribe({
+      next: rows => { if (current !== this.request) return; this.rows.set(Array.isArray(rows) ? rows : []); this.loading.set(false); },
+      error: e => { if (current !== this.request) return; this.rows.set([]); this.error.set(errorMessage(e)); this.loading.set(false); }
+    });
+  }
+  filter(value: string) { this.search.set(value); this.page.set(0); }
+  setParent(value: string) {
+    this.request++;
+    this.parent.set(value); this.rows.set([]); this.selected.set(null);
+    this.loading.set(false); this.error.set(''); this.page.set(0);
+  }
+  select(row: Row) { this.selected.set(this.selected() === row ? null : row); }
+  rowActions(res: Resource | undefined) { return (res?.actions ?? []).filter(a => a.row); }
+  topActions(res: Resource | undefined) { return (res?.actions ?? []).filter(a => !a.row); }
+  related() {
+    const paths = relatedPaths[this.resource()?.path ?? ''] ?? [];
+    return (this.config()?.resources ?? []).filter(r => paths.includes(r.path));
+  }
+  externalRelated() { return crossLinks[this.resource()?.path ?? ''] ?? []; }
+  showOverview() {
+    const id = this.selected()?.['id'];
+    if (!id || this.overviewLoading()) return;
+    this.overviewLoading.set(true);
+    this.api.get<Row>('/crm/profiles/' + encodeURIComponent(String(id)) + '/overview').subscribe({
+      next: data => { this.overview.set(data); this.overviewLoading.set(false); },
+      error: e => { this.error.set(errorMessage(e)); this.overviewLoading.set(false); }
+    });
+  }
+  isArray(value: unknown): value is unknown[] { return Array.isArray(value); }
+  entries(value: unknown): [string, unknown][] {
+    return value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value) : [];
+  }
+  openExternal(link: { section: string; path: string }) {
+    const id = this.selected()?.['id'];
+    if (id) void this.router.navigate(['/workspace', link.section], { queryParams: { resource: link.path, parent: String(id) } });
+  }
+  openRelated(resource: Resource) {
+    const id = this.selected()?.['id'];
+    const index = this.config()?.resources.indexOf(resource) ?? -1;
+    if (!id || index < 0) return;
+    this.reset(); this.index.set(index); this.parent.set(String(id)); this.load();
+  }
+  open(a: Action) {
+    if (a.row && !this.selected()) return;
+    const version = ++this.formVersion;
+    this.formError.set(''); this.values = {};
+    for (const field of a.fields) {
+      let value = a.edit ? this.selected()?.[field.key] ?? field.value : field.value;
+      if (field.key === 'requestId' && !value) value = crypto.randomUUID();
+      if (field.type === 'json' && value !== undefined && value !== null) value = JSON.stringify(value, null, 2);
+      if (field.type === 'time' && typeof value === 'string') value = this.localTime(value);
+      this.values[field.key] = value ?? (field.type === 'bool' ? false : '');
+    }
+    this.action.set(a);
+    if (a.edit && this.section() === 'academy' && this.index() === 0) {
+      const id = String(this.selected()?.['id']);
+      this.preparing.set(true);
+      forkJoin({ prerequisites: this.api.get<Row[]>('/academy/prerequisites/' + id), kit: this.api.get<Row[]>('/academy/kit/' + id) }).subscribe({
+        next: result => {
+          if (version !== this.formVersion) return;
+          this.values['prerequisites'] = JSON.stringify(result.prerequisites.map(x => x['requiredCourseId']), null, 2);
+          this.values['kit'] = JSON.stringify(result.kit.map(x => ({ productId: x['productId'], quantity: x['quantity'] })), null, 2);
+          this.preparing.set(false);
+        },
+        error: e => { if (version !== this.formVersion) return; this.formError.set(errorMessage(e)); this.preparing.set(true); }
+      });
+    }
+  }
+  private localTime(value: string) {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 16);
+  }
+  close() { if (this.busy()) return; this.formVersion++; this.preparing.set(false); this.action.set(null); }
+  submit() {
+    const a = this.action();
+    if (!a || this.busy() || this.preparing()) return;
+    let path = a.path.replace('{id}', encodeURIComponent(String(this.selected()?.['id'] ?? '')))
+      .replace('{parent}', encodeURIComponent(this.parent().trim()));
+    const body: Record<string, unknown> = {};
+    try {
+      for (const field of a.fields) {
+        const raw = this.values[field.key];
+        if (field.path) {
+          if (!String(raw ?? '').trim()) throw new Error('فیلد «' + field.label + '» را تکمیل کنید.');
+          path = path.replace('{' + field.key + '}', encodeURIComponent(String(raw)));
+          continue;
+        }
+        if (raw === '' || raw === null || raw === undefined) {
+          if (!field.optional && field.type !== 'long') throw new Error('فیلد «' + field.label + '» را تکمیل کنید.');
+          body[field.key] = field.type === 'long' && !field.optional ? '' : null;
+        } else if (field.type === 'json') body[field.key] = JSON.parse(String(raw));
+        else if (field.type === 'number') {
+          const value = Number(raw);
+          if (!Number.isFinite(value)) throw new Error('عدد معتبر وارد کنید.');
+          body[field.key] = value;
+        } else if (field.type === 'time') body[field.key] = new Date(String(raw)).toISOString();
+        else body[field.key] = raw;
+      }
+    } catch (e) { this.formError.set(e instanceof SyntaxError ? 'ساختار JSON معتبر نیست.' : e instanceof Error ? e.message : 'ورودی معتبر نیست.'); return; }
+    this.busy.set(true); this.formError.set('');
+    this.api.send(a.method, path, a.array ? body['items'] : a.fields.length ? body : undefined).subscribe({
+      next: () => { this.busy.set(false); this.action.set(null); this.message.set('عملیات با موفقیت انجام شد.'); this.load(); },
+      error: e => { this.busy.set(false); this.formError.set(errorMessage(e)); }
+    });
+  }
+  fieldValue(field: Field) { return this.values[field.key]; }
+  setValue(field: Field, value: unknown) { this.values[field.key] = value; }
+  async copyId() {
+    const id = this.selected()?.['id'];
+    if (!id) return;
+    try { await navigator.clipboard.writeText(String(id)); this.message.set('شناسه کپی شد.'); }
+    catch { this.message.set('کپی ممکن نشد. شناسه در جزئیات ردیف نمایش داده می‌شود.'); }
+  }
+}
