@@ -93,6 +93,10 @@ export class WorkspaceComponent {
     return (this.config()?.resources ?? []).filter(r => paths.includes(r.path));
   }
   externalRelated() { return crossLinks[this.resource()?.path ?? ''] ?? []; }
+  openClassroom() {
+    const id = this.selected()?.['id'];
+    if (id) void this.router.navigate(['/learning-room', String(id)]);
+  }
   showOverview() {
     const id = this.selected()?.['id'];
     if (!id || this.overviewLoading()) return;
@@ -122,7 +126,7 @@ export class WorkspaceComponent {
     this.formError.set(''); this.values = {};
     for (const field of a.fields) {
       let value = a.edit ? this.selected()?.[field.key] ?? field.value : field.value;
-      if (field.key === 'requestId' && !value) value = crypto.randomUUID();
+      if (field.generated && !value) value = crypto.randomUUID();
       if (field.type === 'json' && value !== undefined && value !== null) value = JSON.stringify(value, null, 2);
       if (field.type === 'time' && typeof value === 'string') value = this.localTime(value);
       this.values[field.key] = value ?? (field.type === 'bool' ? false : '');
@@ -176,7 +180,7 @@ export class WorkspaceComponent {
       }
     } catch (e) { this.formError.set(e instanceof SyntaxError ? 'ساختار JSON معتبر نیست.' : e instanceof Error ? e.message : 'ورودی معتبر نیست.'); return; }
     this.busy.set(true); this.formError.set('');
-    this.api.send(a.method, path, a.array ? body['items'] : a.fields.length ? body : undefined).subscribe({
+    this.api.send(a.method, path, a.array ? body['items'] : Object.keys(body).length ? body : undefined).subscribe({
       next: () => { this.busy.set(false); this.action.set(null); this.message.set('عملیات با موفقیت انجام شد.'); this.load(); },
       error: e => { this.busy.set(false); this.formError.set(errorMessage(e)); }
     });

@@ -1,4 +1,4 @@
-export type Field = { key: string; label: string; type: 'text' | 'number' | 'bool' | 'date' | 'time' | 'long' | 'json' | 'choice'; value?: unknown; options?: string[]; path?: boolean; optional?: boolean };
+export type Field = { key: string; label: string; type: 'text' | 'number' | 'bool' | 'date' | 'time' | 'long' | 'json' | 'choice'; value?: unknown; options?: string[]; path?: boolean; optional?: boolean; generated?: boolean };
 export type Action = { label: string; method: 'POST' | 'PUT' | 'DELETE'; path: string; fields: Field[]; row?: boolean; edit?: boolean; confirm?: boolean; array?: boolean };
 export type Resource = { label: string; path: string; parent?: string; columns: string[]; actions?: Action[] };
 export type Section = { title: string; description: string; icon: string; resources: Resource[] };
@@ -7,6 +7,8 @@ export const relatedPaths: Record<string, string[]> = {
   '/shop/orders': ['/shop/orders/{parent}/lines', '/shop/orders/{parent}/events'],
   '/purchasing/requests': ['/purchasing/request-lines/{parent}'],
   '/purchasing/orders': ['/purchasing/order-lines/{parent}', '/purchasing/receipts/{parent}', '/purchasing/invoices/{parent}'],
+  '/purchasing/receipts/{parent}': ['/purchasing/receipt-lines/{parent}', '/purchasing/returns/{parent}'],
+  '/purchasing/invoices/{parent}': ['/purchasing/invoice-lines/{parent}'],
   '/finance/obligations': ['/finance/installments/{parent}', '/finance/allocations/{parent}'],
   '/academy/classes': ['/academy/enrollments/{parent}', '/academy/sessions/{parent}', '/academy/waitlist/{parent}', '/academy/attendance/{parent}'],
   '/crm/profiles': ['/crm/activities/{parent}', '/crm/followups/{parent}', '/crm/tickets/{parent}',
@@ -20,6 +22,10 @@ export const crossLinks: Record<string, { label: string; section: string; path: 
     { label: 'فصل‌های دوره', section: 'learning', path: '/lms/chapters/{parent}' },
     { label: 'تکلیف‌های دوره', section: 'learning', path: '/lms/assessment/assignments/{parent}' },
     { label: 'قواعد گواهی', section: 'learning', path: '/lms/assessment/rules/{parent}' }
+  ],
+  '/academy/enrollments/{parent}': [
+    { label: 'ارسال تکلیف هنرجو', section: 'learning', path: '/lms/assessment/submissions/{parent}' },
+    { label: 'گواهی هنرجو', section: 'learning', path: '/lms/assessment/certificates/{parent}' }
   ]
 };
 
@@ -45,7 +51,7 @@ const profile = [choice('partyType', 'نوع طرف', ['USER', 'STUDENT', 'SUPPL
   choice('lifecycle', 'مرحله', ['LEAD', 'CUSTOMER', 'OTHER'])];
 const page = [f('slug', 'نشانی کوتاه'), f('title', 'عنوان'), opt(f('summary', 'خلاصه', 'long')),
   f('contentMarkdown', 'متن Markdown', 'long'), opt(f('seoTitle', 'عنوان جست‌وجو')), opt(f('seoDescription', 'توضیح جست‌وجو'))];
-const req = () => f('requestId', 'شناسه درخواست (UUID)', 'text');
+const req = (): Field => ({ ...f('requestId', 'شناسه درخواست (UUID)'), generated: true });
 const stockKey = { warehouseId: '', locationId: '', productId: '' };
 const lessonFields = [f('title', 'عنوان'), f('body', 'متن درس', 'long'),
   f('position', 'ترتیب', 'number', 1), opt(f('availableAt', 'زمان انتشار', 'time'))];

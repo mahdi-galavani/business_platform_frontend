@@ -45,7 +45,8 @@ export class PlatformApi {
 export function errorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 0) return 'ارتباط با سرور برقرار نشد. وضعیت بک‌اند را بررسی کنید.';
-    if (error.status === 401 || error.status === 403) return 'این عملیات برای نشست فعلی در دسترس نیست.';
+    if (error.status === 401) return 'نشست معتبر نیست یا منقضی شده؛ دوباره وارد شوید.';
+    if (error.status === 403) return 'حساب شما مجوز انجام این عملیات را ندارد.';
     const detail = error.error?.detail ?? error.error?.message;
     return typeof detail === 'string' ? detail : 'درخواست انجام نشد. کد پاسخ ' + error.status;
   }

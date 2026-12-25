@@ -1,3 +1,6 @@
+@if (url().startsWith('/login')) {
+  <router-outlet/>
+} @else {
 <div class="app-frame">
   @if (drawer()) { <button class="scrim" aria-label="بستن منو" (click)="drawer.set(false)"></button> }
   <aside class="sidebar" [class.open]="drawer()">
@@ -28,12 +31,14 @@
       <div class="top-actions">
         <button class="search-trigger" (click)="searchOpen.set(true)"><app-icon name="search"/><span>جست‌وجوی بخش‌ها</span></button>
         <span class="date-chip"><app-icon name="calendar"/>{{ date }}</span>
+        <button class="date-chip logout-button" (click)="auth.logout()">خروج</button>
       </div>
     </header>
     <main class="content"><router-outlet/></main>
     <footer class="page-footer">WEECAN <span>میزکار مدیریت کسب‌وکار</span></footer>
   </div>
 </div>
+}
 @if (searchOpen()) {
   <div class="modal-back" (click)="searchOpen.set(false)">
     <section class="dialog search-dialog" role="dialog" aria-modal="true" aria-label="جست‌وجوی بخش‌ها" (click)="$event.stopPropagation()">

@@ -72,6 +72,9 @@
             }
           </dl>
           <div class="button-row">
+            @if (res.path === '/academy/classes') {
+              <button class="quiet-btn" (click)="openClassroom()">نمای کلاس</button>
+            }
             @if (section() === 'crm' && res.path === '/crm/profiles') {
               <button class="quiet-btn" (click)="showOverview()" [disabled]="overviewLoading()">نمای یکپارچه پرونده</button>
             }

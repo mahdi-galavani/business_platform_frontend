@@ -1,0 +1,70 @@
+<div class="page-heading"><span class="large-icon"><app-icon name="book"/></span>
+  <div><span class="eyebrow">فضای آموزشی</span><h1>{{ display(data()?.['title']) }}</h1>
+    <p>{{ enrollmentId() ? display(data()?.['studentName']) : 'نمای کلاس و فهرست هنرجویان' }}</p></div>
+</div>
+<div class="button-row room-actions">
+  <a class="quiet-btn" routerLink="/workspace/academy">بازگشت به آکادمی</a>
+  @if (enrollmentId()) { <a class="quiet-btn" [routerLink]="['/learning-room', classId()]">نمای کلاس</a> }
+  <button class="quiet-btn" (click)="load()" [disabled]="busy()"><app-icon name="refresh"/> به‌روزرسانی</button>
+</div>
+@if (error()) { <div class="notice" role="alert">{{ error() }}</div> }
+@if (message()) { <div class="success" role="status">{{ message() }}</div> }
+@if (busy()) { <p class="muted">در حال دریافت…</p> }
+@if (data()) {
+  @if (!enrollmentId()) {
+    <section class="panel"><h2>هنرجویان کلاس</h2>
+      <div class="table-wrap"><table><thead><tr><th>نام</th><th>وضعیت</th><th>درس‌های تکمیل‌شده</th><th></th></tr></thead>
+        <tbody>@for (row of list('roster'); track row['enrollmentId']) {
+          <tr><td>{{ display(row['studentName']) }}</td><td>{{ display(row['status']) }}</td>
+            <td>{{ display(row['completedLessons']) }}</td><td>
+              @if (row['status'] === 'ENROLLED' || row['status'] === 'COMPLETED') {
+                <a class="quiet-btn" [routerLink]="['/learning-room', classId(), row['enrollmentId']]">نمای هنرجو</a>
+              }
+            </td></tr>
+        } @empty { <tr><td colspan="4" class="empty-state">هنرجویی وجود ندارد.</td></tr> }</tbody>
+      </table></div>
+    </section>
+  } @else {
+    <section class="panel"><h2>درس‌ها</h2>
+      @for (lesson of list('lessons'); track lesson['id']) {
+        <div class="lesson-row">
+          <button class="result-item" (click)="selected.set(selected() === lesson ? null : lesson)">
+            <app-icon name="book"/><strong>{{ display(lesson['title']) }}</strong>
+            <small class="muted">{{ display(lesson['chapter']) }}</small>
+            @if (lesson['completedAt']) { <app-icon name="check"/> }
+          </button>
+          @if (selected() === lesson) {
+            <app-markdown [text]="$any(lesson['body'])"/>
+            @for (media of list('media'); track $index) {
+              @if (media['lessonId'] === lesson['id']) { <p class="muted">{{ display(media['title']) }} · {{ display(media['type']) }}</p> }
+            }
+            @if (!lesson['completedAt'] && data()?.['status'] === 'ENROLLED') {
+              <button class="primary-btn" [disabled]="busy()" (click)="complete(lesson)">ثبت تکمیل درس</button>
+            }
+          }
+        </div>
+      } @empty { <p class="muted">درس منتشرشده‌ای وجود ندارد.</p> }
+    </section>
+    <section class="panel"><h2>تکلیف‌ها</h2>
+      @for (item of list('assignments'); track item['id']) {
+        <div class="lesson-row"><h3>{{ display(item['title']) }}</h3>
+          <p class="muted">{{ display(item['instructions']) }}</p>
+          <button class="quiet-btn" (click)="startAssignment(item)">ارسال پاسخ</button>
+        </div>
+      } @empty { <p class="muted">تکلیفی وجود ندارد.</p> }
+      @if (assignment(); as item) {
+        <form class="answer-form" (ngSubmit)="submitAssignment()">
+          <label>پاسخ به {{ display(item['title']) }}<textarea name="answer" rows="5" [(ngModel)]="answer" required></textarea></label>
+          <div class="button-row"><button class="primary-btn" [disabled]="busy() || !answer.trim()">ثبت پاسخ</button>
+            <button type="button" class="quiet-btn" (click)="assignment.set(null)">انصراف</button></div>
+        </form>
+      }
+    </section>
+    @if (report(); as r) {
+      <section class="panel"><h2>خلاصه پیشرفت</h2>
+        <p>درس‌های تکمیل‌شده {{ display(r['completedLessons']) }} از {{ display(r['publishedLessons']) }}</p>
+        <p class="muted">{{ r['eligible'] ? 'شرایط گواهی برقرار است.' : 'شرایط گواهی هنوز کامل نیست.' }}</p>
+      </section>
+    }
+  }
+}

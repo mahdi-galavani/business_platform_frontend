@@ -2,10 +2,12 @@
   "name": "weecan-platform-ui",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "start": "ng serve --proxy-config proxy.conf.json",
     "build": "ng build",
-    "test": "ng test --watch=false"
+    "test": "ng test --watch=false",
+    "contracts": "node scripts/check-business-contracts.mjs"
   },
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || ^26.0.0"

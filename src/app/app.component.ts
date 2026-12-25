@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { IconComponent } from './icon.component';
 import { groups, linkFor } from './navigation';
+import { AuthSession } from './auth';
 
 @Component({
   selector: 'app-root',
@@ -12,6 +13,7 @@ import { groups, linkFor } from './navigation';
 })
 export class AppComponent {
   private router = inject(Router);
+  auth = inject(AuthSession);
   private events = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd)), { initialValue: null });
   url = computed(() => this.events()?.urlAfterRedirects ?? '/');
   groups = groups;
@@ -21,7 +23,8 @@ export class AppComponent {
   query = signal('');
   all = groups.flatMap(g => g.items);
   matches = computed(() => this.all.filter(x => x.label.includes(this.query().trim())));
-  title = computed(() => this.all.find(x => linkFor(x.key) === this.url().split('?')[0])?.label ?? 'وب‌سایت عمومی');
+  title = computed(() => this.url().startsWith('/learning-room/') ? 'نمای کلاس' :
+    this.all.find(x => linkFor(x.key) === this.url().split('?')[0])?.label ?? 'وب‌سایت عمومی');
   active(key: string) { return this.url().split('?')[0] === linkFor(key); }
   navigate(key: string) {
     this.drawer.set(false); this.searchOpen.set(false); this.query.set('');

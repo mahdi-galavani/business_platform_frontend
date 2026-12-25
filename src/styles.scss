@@ -28,6 +28,23 @@ h1 { font-size: clamp(25px, 3vw, 38px); font-weight: 780; line-height: 1.55; let
 h2 { font-size: 21px; font-weight: 730; line-height: 1.6; letter-spacing: -.045em; }
 h3 { font-size: 16px; font-weight: 700; }
 .app-frame { min-height: 100vh; display: flex; align-items: stretch; }
+.login-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at 15% 15%, #dcefe1, transparent 42%), #f3f6f3; }
+.login-card { width: min(100%, 440px); padding: 34px; border: 1px solid var(--line); border-radius: 22px; background: #fff; box-shadow: 0 18px 55px #203a2712; }
+.login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
+.login-mark { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: #dff0e2; color: #20583d; font: 750 25px Arial; }
+.login-brand strong { display: block; font: 750 18px Arial; letter-spacing: 2px; direction: ltr; }
+.login-brand small { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+.login-card h1 { margin-top: 5px; font-size: 29px; }
+.login-intro { margin: 2px 0 22px; color: var(--muted); line-height: 1.9; }
+.login-card form, .login-card label { display: grid; gap: 8px; }
+.login-card form { gap: 15px; }
+.login-card label { color: #42594e; font-size: 12px; font-weight: 650; }
+.optional-label { color: var(--muted); font-weight: 400; }
+.login-card input { width: 100%; min-height: 45px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; color: var(--ink); background: #fbfcfb; }
+.login-submit { min-height: 46px; border: 0; border-radius: 10px; background: #256b55; color: white; font-weight: 700; margin-top: 3px; }
+.login-error { color: #9b3641; background: #fff0f0; border-radius: 9px; padding: 10px 12px; font-size: 12px; }
+.login-note { display: block; color: var(--muted); text-align: center; line-height: 1.8; margin-top: 20px; }
+.logout-button { color: #8a3c42; }
 .sidebar {
   width: 258px; flex: 0 0 258px; background: #192f29; color: #e9f3ed;
   position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
@@ -165,6 +182,10 @@ tbody tr:hover, .row-selected { background: #f1f8f0; }
 .markdown-body blockquote { border-inline-start: 3px solid #a6c8ae; margin: 12px 0; padding-inline-start: 14px; color: var(--muted); }
 .markdown-preview { margin-top: 15px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
 .markdown-preview summary { cursor: pointer; color: var(--green); font-weight: 650; }
+.room-actions { margin-bottom: 16px; }
+.lesson-row { border-bottom: 1px solid var(--line); padding: 12px 0; }
+.lesson-row:last-child { border-bottom: 0; }
+.answer-form { display: grid; gap: 12px; margin-top: 15px; }
 .mobile-menu, .scrim { display: none; }
 @media (max-width: 1150px) {
   .sidebar { width: 220px; flex-basis: 220px; }
