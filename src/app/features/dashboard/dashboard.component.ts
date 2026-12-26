@@ -1,8 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PlatformApi, Report, Row, errorMessage } from './api';
-import { IconComponent } from './icon.component';
-import { linkFor } from './navigation';
+import { PlatformApi, Report, Row, errorMessage } from '../../core/api';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { linkFor } from '../../layout/navigation';
 
 @Component({
   imports: [RouterLink, IconComponent],

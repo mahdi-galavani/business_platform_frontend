@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
-import { PlatformApi, Row, errorMessage } from './api';
-import { IconComponent } from './icon.component';
-import { display } from './labels';
+import { PlatformApi, Row, errorMessage } from '../../core/api';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { display } from '../../shared/formatting/labels';
 
 @Component({
   imports: [IconComponent],

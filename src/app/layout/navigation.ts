@@ -22,5 +22,5 @@ export const groups: { label: string; items: NavItem[] }[] = [
   ] }
 ];
 export function linkFor(key: string): string {
-  return key === '' ? '/' : key === 'imports' ? '/imports' : key === 'settings' ? '/settings' : '/workspace/' + key;
+  return key === '' ? '/' : key === 'imports' ? '/imports.component' : key === 'settings' ? '/settings.component' : '/workspace/' + key;
 }

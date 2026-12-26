@@ -2,9 +2,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
-import { IconComponent } from './icon.component';
+import { IconComponent } from '../shared/ui/icon.component';
 import { groups, linkFor } from './navigation';
-import { AuthSession } from './auth';
+import { AuthSession } from '../core/auth';
 
 @Component({
   selector: 'app-root',

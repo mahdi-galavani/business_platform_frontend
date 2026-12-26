@@ -1,10 +1,10 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { PlatformApi, Row, errorMessage } from './api';
-import { IconComponent } from './icon.component';
-import { MarkdownComponent } from './markdown.component';
-import { display } from './labels';
+import { PlatformApi, Row, errorMessage } from '../../core/api';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { MarkdownComponent } from '../../shared/ui/markdown.component';
+import { display } from '../../shared/formatting/labels';
 
 @Component({
   imports: [FormsModule, RouterLink, IconComponent, MarkdownComponent],

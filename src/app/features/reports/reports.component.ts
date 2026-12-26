@@ -1,8 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { PlatformApi, Report, Row, errorMessage } from './api';
-import { IconComponent } from './icon.component';
-import { display, label } from './labels';
+import { PlatformApi, Report, Row, errorMessage } from '../../core/api';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { display, label } from '../../shared/formatting/labels';
 
 @Component({
   selector: 'app-reports',

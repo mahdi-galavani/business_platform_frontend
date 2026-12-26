@@ -14,17 +14,17 @@ export class AuthSession {
   readonly authenticated = this.tokenState.asReadonly();
 
   login(request: LoginRequest): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>('/api/v1/auth/login', request).pipe(
+    return this.http.post<LoginResponse>('/api/v1/auth/login.component', request).pipe(
       tap(response => this.tokenState.set(response.accessToken))
     );
   }
 
   logout(): void {
     const token = this.tokenState();
-    if (!token) { void this.router.navigateByUrl('/login'); return; }
+    if (!token) { void this.router.navigateByUrl('/login.component'); return; }
     this.http.post<void>('/api/v1/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` } })
-      .subscribe({ complete: () => { this.tokenState.set(null); void this.router.navigateByUrl('/login'); },
-        error: () => { this.tokenState.set(null); void this.router.navigateByUrl('/login'); } });
+      .subscribe({ complete: () => { this.tokenState.set(null); void this.router.navigateByUrl('/login.component'); },
+        error: () => { this.tokenState.set(null); void this.router.navigateByUrl('/login.component'); } });
   }
 }
 
@@ -36,7 +36,7 @@ export const authInterceptor = (request: import('@angular/common/http').HttpRequ
 export const requireAuth: CanActivateFn = (_route, state) => {
   const auth = inject(AuthSession);
   if (auth.authenticated()) return true;
-  void inject(Router).navigate(['/login'], { queryParams: { returnUrl: state.url } });
+  void inject(Router).navigate(['/login.component'], { queryParams: { returnUrl: state.url } });
   return false;
 };
 

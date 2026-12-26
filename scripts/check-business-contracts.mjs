@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { catalog } from '../src/app/catalog.ts';
+import { catalog } from '../src/app/core/catalog.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../backend/src/main/java/com/weecan/platform');
 const controllers = ['academy/AcademyController.java', 'commerce/InventoryController.java', 'commerce/OrderController.java',

@@ -3,12 +3,12 @@ import { FormsModule } from '@angular/forms';
 import { KeyValuePipe } from '@angular/common';
 import { forkJoin } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
-import { PlatformApi, Row, errorMessage } from './api';
-import { Action, catalog, crossLinks, Field, relatedPaths, Resource } from './catalog';
-import { display, label } from './labels';
-import { IconComponent } from './icon.component';
-import { ReportsComponent } from './reports.component';
-import { MarkdownComponent } from './markdown.component';
+import { PlatformApi, Row, errorMessage } from '../../core/api';
+import { Action, catalog, crossLinks, Field, relatedPaths, Resource } from '../../core/catalog';
+import { display, label } from '../../shared/formatting/labels';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { ReportsComponent } from '../reports/reports.component';
+import { MarkdownComponent } from '../../shared/ui/markdown.component';
 
 @Component({
   imports: [FormsModule, KeyValuePipe, IconComponent, ReportsComponent, MarkdownComponent],
@@ -95,7 +95,7 @@ export class WorkspaceComponent {
   externalRelated() { return crossLinks[this.resource()?.path ?? ''] ?? []; }
   openClassroom() {
     const id = this.selected()?.['id'];
-    if (id) void this.router.navigate(['/learning-room', String(id)]);
+    if (id) void this.router.navigate(['/learning-room.component', String(id)]);
   }
   showOverview() {
     const id = this.selected()?.['id'];
@@ -112,7 +112,7 @@ export class WorkspaceComponent {
   }
   openExternal(link: { section: string; path: string }) {
     const id = this.selected()?.['id'];
-    if (id) void this.router.navigate(['/workspace', link.section], { queryParams: { resource: link.path, parent: String(id) } });
+    if (id) void this.router.navigate(['/workspace.component', link.section], { queryParams: { resource: link.path, parent: String(id) } });
   }
   openRelated(resource: Resource) {
     const id = this.selected()?.['id'];

@@ -1,8 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AuthSession } from './auth';
-import { errorMessage } from './api';
+import { AuthSession } from '../../core/auth';
+import { errorMessage } from '../../core/api';
 
 @Component({ selector: 'app-login', imports: [FormsModule], template: `
   <main class="login-page" dir="rtl">

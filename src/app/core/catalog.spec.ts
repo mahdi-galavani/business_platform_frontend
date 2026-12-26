@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { catalog } from './catalog';
-import { groups, linkFor } from './navigation';
+import { groups, linkFor } from '../layout/navigation';
 
 describe('workspace catalog', () => {
   it('provides a destination for each business navigation item', () => {

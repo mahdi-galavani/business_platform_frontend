@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
-import { PlatformApi } from './api';
+import { PlatformApi } from '../../core/api';
 import { WorkspaceComponent } from './workspace.component';
 
 describe('business workspace', () => {
