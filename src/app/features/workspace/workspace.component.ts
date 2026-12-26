@@ -95,7 +95,7 @@ export class WorkspaceComponent {
   externalRelated() { return crossLinks[this.resource()?.path ?? ''] ?? []; }
   openClassroom() {
     const id = this.selected()?.['id'];
-    if (id) void this.router.navigate(['/learning-room.component', String(id)]);
+    if (id) void this.router.navigate(['/learning-room', String(id)]);
   }
   showOverview() {
     const id = this.selected()?.['id'];
@@ -112,7 +112,7 @@ export class WorkspaceComponent {
   }
   openExternal(link: { section: string; path: string }) {
     const id = this.selected()?.['id'];
-    if (id) void this.router.navigate(['/workspace.component', link.section], { queryParams: { resource: link.path, parent: String(id) } });
+    if (id) void this.router.navigate(['/workspace', link.section], { queryParams: { resource: link.path, parent: String(id) } });
   }
   openRelated(resource: Resource) {
     const id = this.selected()?.['id'];

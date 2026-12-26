@@ -27,7 +27,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
           </div>
           <div class="dialog-actions">
             <button class="primary-btn" [disabled]="busy()">ذخیره</button>
-            @if (form['publicSlug']) { <a class="quiet-btn" [routerLink]="['/site.component', form['publicSlug']]">مشاهده وب‌سایت</a> }
+            @if (form['publicSlug']) { <a class="quiet-btn" [routerLink]="['/site', form['publicSlug']]">مشاهده وب‌سایت</a> }
           </div>
         </form>
       } @else { <p class="muted">{{ busy() ? 'در حال دریافت…' : 'مشخصات دریافت نشد.' }}</p>
