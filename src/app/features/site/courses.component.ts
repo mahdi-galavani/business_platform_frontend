@@ -63,9 +63,10 @@ export class CoursesComponent {
     let rows = this.courses.filter(c => (this.category() === 'همه' || c.category === this.category()) && (!this.selectedLevels().length || this.selectedLevels().includes(c.level)) && (this.selectedFormat() === 'همه' || c.format === this.selectedFormat()) && (!text || `${c.title} ${c.category} ${c.instructor}`.toLocaleLowerCase('fa').includes(text)));
     if (this.sort() === 'low') rows = [...rows].sort((a,b) => a.price-b.price);
     if (this.sort() === 'high') rows = [...rows].sort((a,b) => b.price-a.price);
-    if (this.sort() === 'rating') rows = [...rows].sort((a,b) => Number(b.rating.replace('٫','.'))-Number(a.rating.replace('٫','.')));
+    if (this.sort() === 'rating') rows = [...rows].sort((a,b) => this.ratingValue(b.rating)-this.ratingValue(a.rating));
     return rows;
   });
   toggleLevel(level: string) { this.selectedLevels.update(rows => rows.includes(level) ? rows.filter(x => x !== level) : [...rows, level]); }
   reset() { this.category.set('همه'); this.query.set(''); this.selectedLevels.set([]); this.selectedFormat.set('همه'); }
+  private ratingValue(value: string) { return Number(value.replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replace('٫','.')); }
 }

@@ -3,9 +3,10 @@
 @font-face { font-family: 'Iranian Sans'; src: url('/fonts/IranianSansRegular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Iranian Sans'; src: url('/fonts/IranianSansBold.ttf') format('truetype'); font-weight: 700 900; font-style: normal; font-display: swap; }
 @font-face { font-family: 'IRANSans Web'; src: url('/fonts/IRANSans-web.woff') format('woff'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Vazirmatn Modern'; src: url('/fonts/Vazirmatn-v33.003-variable.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
 
 :root {
-  font-family: 'Iranian Sans', 'IRANSans Web', 'Vazirmatn Variable', Tahoma, sans-serif;
+  font-family: 'Vazirmatn Modern', 'Iranian Sans', 'IRANSans Web', 'Vazirmatn Variable', Tahoma, sans-serif;
   color: #243b36;
   background: #f3f6f3;
   font-size: 14px;
@@ -254,3 +255,135 @@ tbody tr:hover, .row-selected { background: #f1f8f0; }
 @media (max-width: 1050px) { .catalog-layout { width:calc(100% - 40px);grid-template-columns:190px minmax(0,1fr);gap:20px; }.product-grid,.course-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.catalog-tools { flex-wrap:wrap;justify-content:flex-end; }.catalog-hero-art,.courses-hero-art { left:4%;transform:translateY(-50%) scale(.85);transform-origin:left center; } }
 @media (max-width: 850px) { .portal-nav { width: calc(100% - 36px); height: 72px; }.portal-nav nav { gap: 14px; }.portal-nav nav a { font-size: 10px; }.portal-art { left: 2%; transform: translateY(-50%) scale(.78); transform-origin: left center; }.portal-hero { min-height: 520px; padding-inline: 8vw; }.portal-feature-card { padding: 28px; grid-template-columns: 32px 1fr 38%; }.shop-feature { grid-template-columns: 38% 1fr 32px; }.portal-about { gap: 35px; }.portal-footer { padding-inline: 28px; } }
 @media (max-width: 620px) { .portal-nav { height: auto; min-height: 70px; flex-wrap: wrap; padding: 12px 0; gap: 12px; }.portal-nav nav { order: 3; width: 100%; justify-content: space-between; overflow-x: auto; padding: 8px 0 3px; }.portal-login { padding: 9px 12px; }.portal-hero { min-height: 550px; align-items: flex-start; padding: 54px 27px 48px; }.portal-hero-copy { width: 100%; }.portal-hero h1 { font-size: 49px; }.portal-hero-copy > p { max-width: 330px; }.portal-art { width: 235px; height: 235px; left: -38px; top: auto; bottom: 4px; transform: none; opacity: .45; }.art-card { transform: scale(.58) rotate(-7deg); transform-origin: top left; left: 46px; top: 27px; }.art-stamp { display: none; }.portal-hero-caption { inset-inline-start: 27px; }.portal-intro { padding: 70px 25px 45px; }.portal-intro h2 { font-size: 33px; }.portal-section { width: calc(100% - 32px); margin-bottom: 55px; }.portal-section-head { align-items: start; }.portal-section-note { max-width: 110px; text-align: left; }.portal-feature-card,.shop-feature { grid-template-columns: 30px 1fr; padding: 24px 21px; gap: 10px; }.feature-visual { grid-column: 1/-1; min-height: 180px; order: 3; }.shop-feature .feature-visual { order: 0; }.shop-feature .feature-no { display: none; }.portal-feature-card h3 { font-size: 27px; }.portal-about,.portal-contact { grid-template-columns: 1fr; padding: 55px 25px; gap: 25px; }.portal-contact { width: 100%; }.portal-footer { flex-wrap: wrap; justify-content: center; text-align: center; }.portal-footer > span { display: none; }.portal-article { margin: 24px auto; padding: 25px; }.portal-article h1 { font-size: 33px; }.account-grid { grid-template-columns: 1fr; }.account-learning { grid-column: auto; }.account-welcome { padding: 22px; align-items: flex-start; flex-direction: column; }.account-order { grid-template-columns: 32px 1fr auto; }.account-order > b { grid-column: 2; }.account-course-note { flex-wrap: wrap; }.account-course-note p { min-width: 70%; } .catalog-hero { min-height:300px;padding:40px 24px; }.catalog-hero-art,.courses-hero-art { opacity:.45;left:-95px;transform:translateY(-50%) scale(.7); }.catalog-hero h1 { font-size:36px;max-width:360px; }.catalog-hero-text { z-index:2; }.catalog-layout { width:calc(100% - 28px);margin:24px auto 48px;grid-template-columns:1fr;gap:15px; }.catalog-sidebar { position:static;padding:13px; }.catalog-sidebar .sidebar-title { padding-bottom:10px; }.category-option { width:auto;display:inline-flex;gap:10px;margin:6px 3px 0 0;padding:8px 9px;background:#f7f5f0;font-size:9px; }.category-option.active { background:#e5ebe1; }.sidebar-divider,.sidebar-caption,.check-option,.format-filter,.shop-side-note { display:none; }.catalog-toolbar { align-items:start;flex-direction:column; }.catalog-tools { width:100%;justify-content:space-between; }.catalog-search { flex:1;width:auto; }.sort-select { padding:0 6px; }.sort-select > span { display:none; }.product-grid,.course-grid { gap:10px; }.product-art { height:155px; }.product-info,.course-card-body { padding:10px; }.product-name { font-size:11px; }.product-subtitle { font-size:8px; }.product-card-bottom strong,.course-card-bottom > strong { font-size:10px; }.product-buy { width:26px;height:26px; }.course-card-art { height:145px;padding:11px; }.course-cover-title { margin-top:26px;font-size:14px; }.course-card-stamp { left:7px;top:8px;padding:4px 5px;font-size:7px; }.course-facts { gap:5px;font-size:7px; }.course-enroll { padding:7px 6px;font-size:7px; }.catalog-promise { flex-wrap:wrap;padding:13px; }.catalog-promise > a { width:100%;margin:0 38px 0 0; }.academy-note { flex-wrap:wrap;padding:14px; }.academy-note > div { min-width:70%; }.academy-note .portal-primary { margin-right:40px; }.product-modal { grid-template-columns:1fr;max-height:90vh;overflow:auto; }.product-modal-art,.course-modal-cover { min-height:200px;height:200px; }.product-modal-info { padding:22px; }.course-modal-facts { grid-template-columns:1fr 1fr; } }
+
+/* Final type and spacing pass for the public experience. */
+.public-portal { font-family: 'Vazirmatn Modern', 'Iranian Sans', sans-serif; font-size: 15px; line-height: 1.75; }
+.public-portal button,.public-portal input,.public-portal select { font-family: inherit; }
+.portal-nav { min-height: 82px; height: auto; }
+.portal-nav nav a,.portal-login { font-size: 13px; }
+.portal-brand { font-size: 16px; }
+.portal-brand small { font-size: 11px; }
+.portal-kicker { font-size: 12px; letter-spacing: 0; }
+.portal-hero h1 { font-family: 'Vazirmatn Modern',sans-serif; font-size: clamp(42px,5vw,62px); line-height: 1.55; letter-spacing: -.035em; font-weight: 750; }
+.about-quote p,.portal-article h1 { font-family: 'Vazirmatn Modern',sans-serif; }
+.portal-hero-copy > p,.portal-intro p,.portal-about > div:first-child > p,.portal-contact > div:first-child > p { font-size: 15px; line-height: 2; }
+.portal-primary,.portal-secondary { font-size: 13px; }
+.portal-intro h2,.portal-section h2,.portal-about h2,.portal-contact h2 { font-family: 'Vazirmatn Modern',sans-serif; font-size: clamp(28px,3vw,36px); font-weight: 700; line-height: 1.7; letter-spacing: -.025em; }
+.portal-section-note,.portal-view-all { font-size: 12px; }
+.portal-feature-card h3 { font-family: 'Vazirmatn Modern',sans-serif; font-size: 25px; line-height: 1.8; }
+.portal-feature-card p { font-size: 13px; line-height: 2; }
+.portal-footer > span,.portal-footer > a:last-child { font-size: 12px; }
+.catalog-hero { min-height: 345px; }
+.catalog-hero h1 { font-family: 'Vazirmatn Modern',sans-serif; font-size: clamp(36px,4.2vw,52px); font-weight: 750; line-height: 1.6; letter-spacing: -.03em; }
+.catalog-hero-text > p { max-width: 460px; font-size: 15px; line-height: 2; }
+.catalog-breadcrumb { font-size: 12px; }
+.catalog-layout { grid-template-columns: 232px minmax(0,1fr); gap: 30px; }
+.catalog-sidebar { padding: 21px 17px; }
+.sidebar-title { font-size: 14px; }
+.category-option { padding: 11px 9px; font-size: 12px; }
+.category-option small,.check-option,.format-filter { font-size: 11px; }
+.sidebar-caption { font-size: 12px; }
+.catalog-toolbar h2 { font-size: 23px; }
+.catalog-search { width: 230px; }
+.catalog-search input,.sort-select,.sort-select select { font-size: 12px; }
+.catalog-count { font-size: 12px; }
+.product-grid,.course-grid { gap: 19px; }
+.product-art { height: 220px; }
+.product-badge { font-size: 10px; }
+.product-art-label { font-size: 10px; }
+.product-info { padding: 15px; }
+.product-type { font-size: 10px; }
+.product-name { font-size: 15px; line-height: 1.7; }
+.product-subtitle { min-height: 42px; font-size: 11px; line-height: 1.9; }
+.product-card-bottom strong { font-size: 15px; }
+.product-card-bottom small,.product-card-bottom del { font-size: 10px; }
+.product-buy { min-width: 56px; height: 36px; padding: 0 11px; display:grid;place-items:center; font-size: 11px; }
+.product-quick { font-size: 11px; }
+.catalog-promise strong { font-size: 13px; }
+.catalog-promise small,.catalog-promise > a { font-size: 11px; }
+.catalog-empty h3 { font-size: 18px; }
+.catalog-empty p,.catalog-reset { font-size: 12px; }
+.course-card-art { height: 190px; padding: 18px; }
+.course-card-index { font-size: 11px; }
+.course-card-stamp { font-size: 10px; }
+.course-cover-title { font-size: 19px; line-height: 1.8; }
+.course-cover-foot { font-size: 9px; }
+.course-card-body { padding: 15px; }
+.course-meta { font-size: 10px; }
+.course-title { min-height: 53px; font-size: 14px; line-height: 1.8; }
+.course-instructor { font-size: 11px; }
+.course-summary { min-height: 42px; font-size: 10px; line-height: 1.9; }
+.course-facts { gap: 11px; font-size: 10px; }
+.course-card-bottom > strong { font-size: 14px; }
+.course-card-bottom small { font-size: 9px; }
+.course-enroll { padding: 9px 11px; font-size: 10px; }
+.academy-note h3 { font-size: 16px; }
+.academy-note p { font-size: 11px; line-height: 1.9; }
+.product-modal-info h2 { font-size: 24px; }
+.product-modal-info > p { font-size: 13px; line-height: 2; }
+.course-modal-facts,.modal-rating { font-size: 11px; }
+.modal-price { font-size: 22px; }
+@media (max-width: 1050px) {
+  .catalog-layout { grid-template-columns: 210px minmax(0,1fr); gap: 22px; }
+  .product-grid,.course-grid { gap: 14px; }
+}
+@media (max-width: 850px) {
+  .portal-nav { min-height: 70px; }
+  .portal-nav nav { gap: 16px; }
+  .portal-nav nav a,.portal-login { font-size: 12px; }
+  .catalog-hero-art,.courses-hero-art { opacity: .7; }
+}
+@media (max-width: 620px) {
+  .portal-hero h1 { font-size: 42px; }
+  .portal-hero-copy > p,.portal-intro p,.portal-about > div:first-child > p,.portal-contact > div:first-child > p { font-size: 13px; }
+  .portal-section h2,.portal-about h2,.portal-contact h2 { font-size: 28px; }
+  .portal-section-note,.portal-view-all { font-size: 11px; }
+  .catalog-hero { min-height: 300px; padding: 35px 22px; }
+  .catalog-hero h1 { max-width: 350px; font-size: 34px; }
+  .catalog-hero-text > p { max-width: 290px; font-size: 13px; }
+  .catalog-hero-art,.courses-hero-art { opacity: .32; left: -110px; }
+  .catalog-layout { width: calc(100% - 32px); margin-top: 21px; grid-template-columns: minmax(0,1fr); gap: 18px; }
+  .catalog-sidebar { padding: 14px; overflow: hidden; }
+  .catalog-sidebar .sidebar-title { padding-bottom: 10px; }
+  .category-option { font-size: 11px; }
+  .catalog-toolbar h2 { font-size: 20px; }
+  .catalog-search { min-width: 0; }
+  .product-grid,.course-grid { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .product-card { display: grid; grid-template-columns: minmax(120px,34%) minmax(0,1fr); }
+  .product-art { height: 100%; min-height: 188px; }
+  .product-info { display:flex; flex-direction:column; justify-content:center; padding: 14px; }
+  .product-name { font-size: 14px; }
+  .product-subtitle { min-height: 0; font-size: 11px; }
+  .product-card-bottom { margin-top: auto; padding-top: 9px; }
+  .product-buy { min-width: 48px; width:auto; height:32px; }
+  .course-card { display:grid; grid-template-columns:minmax(125px,35%) minmax(0,1fr); }
+  .course-card-art { height:100%; min-height:240px; padding:13px; }
+  .course-cover-title { margin-top:32px; font-size:15px; }
+  .course-card-body { display:flex; flex-direction:column; justify-content:center; padding:13px; }
+  .course-title { min-height:0; font-size:13px; }
+  .course-summary { min-height:0; }
+  .course-facts { gap:7px; }
+  .course-card-bottom { align-items:flex-start; flex-direction:column; }
+  .course-modal-cover { min-height:200px; }
+}
+@media (max-width: 400px) {
+  .portal-nav { width:calc(100% - 28px); }
+  .portal-nav nav { gap:11px; }
+  .portal-nav nav a { font-size:11px; }
+  .portal-login { font-size:11px; padding:8px 10px; }
+  .catalog-toolbar { gap:12px; }
+  .catalog-tools { gap:6px; }
+  .sort-select select { max-width:102px; }
+  .product-card { grid-template-columns:110px minmax(0,1fr); }
+  .product-art { min-height:175px; }
+  .product-info { padding:10px; }
+  .product-type { font-size:9px; }
+  .product-name { font-size:12px; }
+  .product-subtitle { font-size:10px; }
+  .product-card-bottom strong { font-size:13px; }
+  .course-card { grid-template-columns:112px minmax(0,1fr); }
+  .course-card-art { min-height:250px; }
+  .course-card-body { padding:10px; }
+  .course-title { font-size:12px; }
+  .course-facts { font-size:9px; }
+}
