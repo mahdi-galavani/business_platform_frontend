@@ -3,8 +3,6 @@ import {HttpClient, HttpErrorResponse, HttpParams} from '@angular/common/http';
 import {Observable} from 'rxjs';
 
 export type Row = Record<string, unknown>;
-export type PublicProduct = { id: string; name: string; category: string | null; variantLabel: string | null; unitName: string; price: number; discountAmount: number; currency: string; availableQuantity: number };
-export type PublicCourse = { id: string; title: string; level: string; syllabus: string; tuition: number; currency: string; classId: string | null; instructorName: string | null; startsOn: string | null; endsOn: string | null; availableSeats: number | null };
 export type Report = {
     from: string; to: string; timeZone: string;
     sales?: Row[]; purchases?: Row[]; enrollments?: Row[]; lowStockSnapshot?: Row[];
@@ -52,27 +50,6 @@ export class PlatformApi {
 
     publicPage(slug: string, page: string): Observable<Row> {
         return this.http.get<Row>('/api/v1/public/' + encodeURIComponent(slug) + '/pages/' + encodeURIComponent(page));
-    }
-
-    publicProducts(slug: string): Observable<PublicProduct[]> {
-        return this.http.get<PublicProduct[]>('/api/v1/public/' + encodeURIComponent(slug) + '/products');
-    }
-
-    publicCourses(slug: string): Observable<PublicCourse[]> {
-        return this.http.get<PublicCourse[]>('/api/v1/public/' + encodeURIComponent(slug) + '/courses');
-    }
-
-    customerCart(): Observable<Row[]> { return this.get<Row[]>('/portal/shop/cart'); }
-    customerOrders(): Observable<Row[]> { return this.get<Row[]>('/portal/shop/orders'); }
-    customerPortalSite(): Observable<{displayName: string; publicSlug: string | null}> {
-        return this.get<{displayName: string; publicSlug: string | null}>('/portal/site');
-    }
-    customerEnrollments(): Observable<Row[]> { return this.get<Row[]>('/portal/academy/enrollments'); }
-    customerEnroll(classId: string): Observable<{id: string}> {
-        return this.send('POST', '/portal/academy/classes/' + encodeURIComponent(classId) + '/enrollments');
-    }
-    customerCheckout(input: {requestId: string; customerName: string; customerPhone: string; deliveryAddress: string}): Observable<{id: string}> {
-        return this.send('POST', '/portal/shop/checkout', input);
     }
 }
 

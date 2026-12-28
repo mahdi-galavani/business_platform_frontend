@@ -1,44 +1,60 @@
 <section class="hero">
   <div class="hero-copy">
-    <span class="eyebrow light"><span class="pulse-dot"></span> نمای کلی پلتفرم</span>
+    <span class="eyebrow light">نمای کلی پلتفرم فندق</span>
     <h1>میزکار کسب‌وکار</h1>
-    <p>عملیات روزمره، آموزش و ارتباط با مشتری را از یک فضای یکپارچه مدیریت کنید.</p>
-    <a class="hero-link" routerLink="/workspace/reports">مشاهده گزارش‌ها <app-icon name="chevron"/></a>
-  </div>
-  <div class="hero-art" aria-hidden="true">
-    <svg viewBox="0 0 300 190" fill="none">
-      <defs><linearGradient id="surface" x1="20" y1="0" x2="260" y2="180" gradientUnits="userSpaceOnUse"><stop stop-color="#8ED6B5"/><stop offset="1" stop-color="#398C75"/></linearGradient></defs>
-      <path d="m35 125 115-62 116 62-116 63z" fill="#234F45" stroke="#78B69D"/>
-      <path d="m35 108 115-62 116 62-116 63z" fill="#316957" stroke="#78B69D"/>
-      <path d="m35 89 115-62 116 62-116 63z" fill="url(#surface)" stroke="#B1E3C9"/>
-      <path d="m80 84 47-25 34 18-47 25zm58 31 47-25 34 18-47 25z" fill="#D1F1DE" opacity=".65"/>
-      <path d="m56 67 95-51 94 51-94 51z" stroke="#A6DCC1" stroke-dasharray="4 5" opacity=".75"/>
-      <circle cx="56" cy="67" r="4" fill="#D9F3C6"/><circle cx="245" cy="67" r="4" fill="#D9F3C6"/>
-    </svg>
+    <p>فروش، آکادمی، انبار، امور مالی و ظاهر وب‌سایت را از یک فضای یکپارچه و آرام مدیریت کنید.</p>
+    <div class="hero-action-row">
+      <a class="hero-link" routerLink="/workspace/reports">مشاهده گزارش‌ها <app-icon name="chevron"/></a>
+      <a class="hero-link" routerLink="/settings/themes">تنظیمات ظاهر و تم <app-icon name="palette"/></a>
+    </div>
   </div>
 </section>
 
 <div class="section-heading">
-  <div><span class="eyebrow">خلاصه عملکرد</span><h2>شاخص‌های عملیاتی</h2></div>
-  <button class="quiet-btn" (click)="load()" [disabled]="loading()"><app-icon name="refresh"/> به‌روزرسانی</button>
+  <div>
+    <span class="eyebrow">خلاصه عملکرد</span>
+    <h2>شاخص‌های عملیاتی</h2>
+  </div>
+  <button type="button" class="quiet-btn" (click)="load()" [disabled]="loading()">
+    <app-icon name="refresh"/> به‌روزرسانی
+  </button>
 </div>
-@if (error()) { <div class="notice" role="status">{{ error() }} <button (click)="load()">تلاش مجدد</button></div> }
+
+@if (error()) {
+  <div class="notice" role="status">
+    {{ error() }}
+    <button type="button" class="quiet-btn" (click)="load()">تلاش مجدد</button>
+  </div>
+}
+
 <div class="metric-grid">
   @for (metric of metrics(); track metric.label) {
     <article class="metric-card">
-      <span class="tile-icon" [class]=" 'tile-icon ' + metric.tone"><app-icon [name]="metric.icon"/></span>
+      <span class="tile-icon" [class]="'tile-icon ' + metric.tone">
+        <app-icon [name]="metric.icon"/>
+      </span>
       <span class="metric-label">{{ metric.label }}</span>
-      <strong class="metric-value">{{ loading() ? '…' : number(metric.value) }}</strong>
+      <strong class="metric-value tabular">{{ loading() ? '…' : number(metric.value) }}</strong>
       <small>۳۰ روز اخیر</small>
     </article>
   }
 </div>
-<div class="section-heading"><div><span class="eyebrow">دسترسی سریع</span><h2>بخش‌های اصلی</h2></div></div>
+
+<div class="section-heading">
+  <div>
+    <span class="eyebrow">دسترسی سریع</span>
+    <h2>بخش‌های اصلی</h2>
+  </div>
+</div>
+
 <div class="shortcut-grid">
   @for (card of cards; track card.key) {
     <a class="shortcut" [routerLink]="linkFor(card.key)">
       <span class="shortcut-icon"><app-icon [name]="card.icon"/></span>
-      <span><strong>{{ card.label }}</strong><small>{{ card.desc }}</small></span>
+      <span>
+        <strong>{{ card.label }}</strong>
+        <small>{{ card.desc }}</small>
+      </span>
       <app-icon class="shortcut-arrow" name="chevron"/>
     </a>
   }

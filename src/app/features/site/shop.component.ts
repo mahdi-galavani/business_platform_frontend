@@ -1,244 +1,476 @@
-import {Component, computed, effect, inject, input, signal, untracked} from '@angular/core';
-import {Meta, Title} from '@angular/platform-browser';
-import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {PlatformApi, PublicProduct, Row, errorMessage} from '../../core/api';
-import {ThemeService} from '../../core/theme';
-import {AuthSession} from '../../core/auth';
-
-type Product = PublicProduct & { art: string; description: string; oldPrice?: number; };
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Meta, Title } from '@angular/platform-browser';
+import { ActivatedRoute } from '@angular/router';
+import { PlatformApi } from '../../core/api';
+import { CartService } from '../../core/cart.service';
+import { ThemeService } from '../../core/theme.service';
+import { FANDOGH_PRODUCTS, FandoghProduct, PRODUCT_CATEGORIES } from '../../core/fandogh-catalog';
+import { PortalHeaderComponent } from '../../shared/ui/portal-header.component';
+import { PortalFooterComponent } from '../../shared/ui/portal-footer.component';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { ToastService } from '../../shared/ui/toast.service';
 
 @Component({
-    imports: [RouterLink],
-    template: `
-        <main class="public-portal catalog-page shop-page" dir="rtl">
-            <header class="portal-nav">
-                <a class="portal-brand" [routerLink]="['/site', slug()]"><span
-                        class="portal-mark">W</span><span>{{ siteName() || 'فندق' }}<small>فروشگاه تجربه‌های خوب</small></span></a>
-                <nav aria-label="منوی سایت"><a [routerLink]="['/site', slug()]">خانه</a><a
-                        [routerLink]="['/site', slug(), 'courses']">دوره‌ها</a><a class="nav-current"
-                                                                                  [routerLink]="['/site', slug(), 'shop']">فروشگاه</a><a
-                        [routerLink]="['/site', slug()]" fragment="about">درباره ما</a><a
-                        [routerLink]="['/site', slug()]" fragment="contact">تماس با ما</a></nav>
-                <div class="portal-nav-actions"><a class="portal-login" routerLink="/login" [queryParams]="{returnUrl:'/account'}">حساب من <span>↗</span></a><a class="portal-cart" [routerLink]="auth.authenticated() ? ['/site', slug(), 'cart'] : ['/login']" [queryParams]="auth.authenticated() ? {} : {returnUrl:'/site/' + slug() + '/cart'}">سبد <b>{{ cartCount().toLocaleString('fa-IR') }}</b></a></div>
-            </header>
-            <section class="catalog-hero shop-catalog-hero">
-                <div class="catalog-hero-text"><span class="portal-kicker">انتخاب‌شده با دقت</span>
-                    <h1>فروشگاهِ<br><em>چیزهای دوست‌داشتنی</em></h1>
-                    <p>ابزارهایی برای یادگیری، خلق‌کردن و ساختن لحظه‌های خوب.</p>
-                    <div class="catalog-breadcrumb"><a [routerLink]="['/site', slug()]">خانه</a><span>›</span> فروشگاه
-                    </div>
-                </div>
-                <div class="catalog-hero-art" aria-hidden="true">
-                    <div class="shop-art-slab slab-back"></div>
-                    <div class="shop-art-slab slab-front"><span>W</span><small>THE GOOD<br>THINGS</small><i>01 / 24</i>
-                    </div>
-                    <b>CURATED<br>WITH CARE</b></div>
-            </section>
-            <section class="catalog-layout">
-                <aside class="catalog-sidebar">
-                    <div class="sidebar-title"><span>دسته‌بندی</span><span>{{ categories().length.toLocaleString('fa-IR') }}</span></div>
-                    <button class="category-option" [class.active]="category() === 'همه'" (click)="category.set('همه')">
-                        <span>همهٔ محصولات</span><small>{{ products().length.toLocaleString('fa-IR') }}</small>
-                    </button>@for (item of categories().slice(1); track item.name) {
-                    <button class="category-option" [class.active]="category() === item.name"
-                            (click)="category.set(item.name)">
-                        <span>{{ item.name }}</span><small>{{ item.count.toLocaleString('fa-IR') }}</small></button>
-                }
-                    <div class="sidebar-divider"></div>
-                    <span class="sidebar-caption">فیلترهای سریع</span><label class="check-option"><input type="checkbox"
-                                                                                                         [checked]="onlyDiscounted()"
-                                                                                                         (change)="onlyDiscounted.set(!onlyDiscounted())">
-                    پیشنهادهای ویژه</label>
-                    <div class="shop-side-note"><span>✦</span>
-                        <p>انتخاب‌هایی برای مسیرهای معنادار.</p></div>
-                </aside>
-                <div class="catalog-results">
-                    <div class="catalog-toolbar">
-                        <div><span class="portal-kicker">مجموعهٔ فروشگاه</span>
-                            <h2>{{ category() === 'همه' ? 'همهٔ انتخاب‌ها' : category() }}</h2></div>
-                        <div class="catalog-tools"><label class="catalog-search"><span>⌕</span><input
-                                aria-label="جست‌وجوی محصولات" placeholder="جست‌وجو در محصولات" [value]="query()"
-                                (input)="query.set($any($event.target).value)"></label><label class="sort-select"><span>مرتب‌سازی</span><select
-                                [value]="sort()" (change)="sort.set($any($event.target).value)">
-                            <option value="featured">پیشنهاد ما</option>
-                            <option value="low">ارزان‌ترین</option>
-                            <option value="high">گران‌ترین</option>
-                            <option value="name">نام محصول</option>
-                        </select></label></div>
-                    </div>
-                    <div class="catalog-count">{{ filtered().length.toLocaleString('fa-IR') }} محصول <span>·</span>
-                        قیمت و موجودی از کاتالوگ فروشگاه
-                    </div>
-                    @if (error()) { <div class="catalog-alert" role="alert">{{ error() }}</div> }
-                    @if (message()) { <div class="catalog-success" role="status">{{ message() }}</div> }
-                    @if (loading()) { <div class="catalog-loading" role="status">در حال دریافت محصولات…</div> }
-                    <div class="product-grid">@for (product of filtered(); track product.id) {
-                        <article class="product-card">
-                            <button class="product-art {{ product.art }}" (click)="selected.set(product)"
-                                    [attr.aria-label]="'جزئیات ' + product.name"><span
-                                    class="product-badge">{{ product.discountAmount > 0 ? 'تخفیف' : product.availableQuantity > 0 ? 'موجود' : 'ناموجود' }}</span><span
-                                    class="product-shape"></span><span
-                                    class="product-art-label">{{ product.variantLabel || product.unitName }}</span><span class="product-quick">مشاهده جزئیات ↗</span>
-                            </button>
-                            <div class="product-info">
-                                <div class="product-type">{{ product.category || 'محصول' }} <span>{{ product.availableQuantity > 0 ? 'موجود' : 'ناموجود' }}</span>
-                                </div>
-                                <button class="product-name" (click)="selected.set(product)">{{ product.name }}</button>
-                                <p class="product-subtitle">{{ product.description }}</p>
-                                <div class="product-card-bottom">
-                                    <div>@if (product.oldPrice) {
-                                        <del>{{ money(product.oldPrice) }}</del>
-                                    }<strong>{{ money(product.price) }} <small>{{ currency(product.currency) }}</small></strong></div>
-                                    <button class="product-buy" [disabled]="product.availableQuantity <= 0 || busyProduct() === product.id" (click)="addToCart(product)" [attr.aria-label]="'افزودن ' + product.name + ' به سبد'">{{ busyProduct() === product.id ? '…' : 'افزودن به سبد' }}</button></div>
-                            </div>
-                        </article>
-                    } @empty {
-                        <div class="catalog-empty"><span>⌕</span>
-                            <h3>چیزی پیدا نشد</h3>
-                            <p>عبارت جست‌وجو یا دسته‌بندی را تغییر بده.</p>
-                            <button class="catalog-reset"
-                                    (click)="query.set('');category.set('همه');onlyDiscounted.set(false)">پاک‌کردن
-                                فیلترها
-                            </button>
-                        </div>
-                    }</div>
-                    <div class="catalog-promise"><span>✧</span>
-                        <div><strong>با خیال آسوده انتخاب کن</strong><small>پشتیبانی همراه سفارش، از انتخاب تا
-                            تحویل</small></div>
-                        <a routerLink="/login" [queryParams]="{returnUrl:'/account'}">پیگیری سفارش‌ها ↗</a></div>
-                </div>
-            </section>
-            <footer class="portal-footer"><a class="portal-brand" [routerLink]="['/site', slug()]"><span
-                    class="portal-mark">W</span><span>{{ siteName() || 'فندق' }}
-                <small>فروشگاه تجربه‌های خوب</small></span></a><span>انتخاب‌های سنجیده، برای هر روز.</span><a
-                    [routerLink]="['/site', slug()]">بازگشت به خانه ↗</a></footer>
-            @if (selected(); as product) {
-                <div class="product-modal-back" (click)="selected.set(null)">
-                    <section class="product-modal" role="dialog" aria-modal="true" [attr.aria-label]="product.name"
-                             (click)="$event.stopPropagation()">
-                        <button class="product-modal-close" aria-label="بستن" (click)="selected.set(null)">×</button>
-                        <div class="product-modal-art product-art {{ product.art }}"><span class="product-shape"></span><span
-                                class="product-art-label">{{ product.variantLabel || product.unitName }}</span></div>
-                        <div class="product-modal-info"><span class="portal-kicker">{{ product.category }}</span>
-                            <h2>{{ product.name }}</h2>
-                            <p>{{ product.description }} <span>{{ product.variantLabel || product.unitName }}</span></p>
-                            <div class="modal-rating">{{ product.availableQuantity > 0 ? 'موجود در انبار' : 'ناموجود' }}
-                                @if (product.availableQuantity > 0) { <small>· تعداد قابل سفارش: {{ product.availableQuantity.toLocaleString('fa-IR') }}</small> }
-                            </div>
-                            <strong class="modal-price">{{ money(product.price) }} <small>{{ currency(product.currency) }}</small></strong><button class="portal-primary" [disabled]="product.availableQuantity <= 0 || busyProduct() === product.id" (click)="addToCart(product)">{{ busyProduct() === product.id ? 'در حال افزودن…' : 'افزودن به سبد' }} <span>←</span></button></div>
-                    </section>
-                </div>
+  imports: [PortalHeaderComponent, PortalFooterComponent, IconComponent],
+  template: `
+    <div class="fd-page" dir="rtl">
+      <app-portal-header [slug]="slug()" [brandName]="siteName() || 'فندق'" active="shop"/>
+
+      <main class="fd-container fd-catalog-shell">
+        <header class="fd-catalog-head">
+          <div>
+            <span class="fd-kicker">فروشگاه {{ siteName() || 'فندق' }}</span>
+            <h1>مواد اولیه، ابزار و تجهیزات قنادی</h1>
+            <p class="fd-muted-text">
+              محصولات تست‌شده در کارگاه آموزشی فندق برای کیفیت پایدار در هر پخت.
+            </p>
+          </div>
+          <div class="fd-catalog-meta-stats tabular">
+            <span>{{ filtered().length.toLocaleString('fa-IR') }} محصول</span>
+            <span aria-hidden="true">·</span>
+            <span>ارسال رایگان بالای ۱٬۸۰۰٬۰۰۰ تومان</span>
+          </div>
+        </header>
+
+        <!-- Clean category bar + search/sort toolbar -->
+        <div class="fd-toolbar">
+          <div class="fd-category-tabs" role="tablist" aria-label="دسته‌بندی محصولات">
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="category() === 'همه'"
+              [class.is-active]="category() === 'همه'"
+              (click)="category.set('همه')">
+              همه
+            </button>
+            @for (cat of categories; track cat) {
+              <button
+                type="button"
+                role="tab"
+                [attr.aria-selected]="category() === cat"
+                [class.is-active]="category() === cat"
+                (click)="category.set(cat)">
+                {{ cat }}
+              </button>
             }
-        </main>
-    `
+          </div>
+
+          <div class="fd-toolbar-controls">
+            <label class="fd-search-field">
+              <app-icon name="search"/>
+              <input
+                type="search"
+                aria-label="جست‌وجو در محصولات"
+                placeholder="نام کالا یا کاربرد…"
+                [value]="query()"
+                (input)="query.set($any($event.target).value)">
+            </label>
+
+            <label class="fd-select-field">
+              <span class="sr-only">مرتب‌سازی</span>
+              <select [value]="sort()" (change)="sort.set($any($event.target).value)">
+                <option value="featured">پیشنهاد کارگاه</option>
+                <option value="low">ارزان‌ترین</option>
+                <option value="high">گران‌ترین</option>
+                <option value="rating">محبوب‌ترین</option>
+              </select>
+            </label>
+
+            <button
+              type="button"
+              class="fd-btn fd-btn-secondary fd-filter-toggle"
+              (click)="mobileFilterOpen.set(true)">
+              <app-icon name="filter"/> فیلتر
+            </button>
+          </div>
+        </div>
+
+        <div class="fd-catalog-layout">
+          <!-- Sidebar filters -->
+          <aside class="fd-sidebar-filters" [class.is-open]="mobileFilterOpen()">
+            <div class="fd-filter-head">
+              <strong>فیلترها</strong>
+              <button type="button" class="fd-icon-action fd-mobile-close-filter" aria-label="بستن فیلتر" (click)="mobileFilterOpen.set(false)">
+                <app-icon name="close"/>
+              </button>
+            </div>
+
+            <div class="fd-filter-group">
+              <span class="fd-filter-label">وضعیت و پیشنهاد</span>
+              <label class="fd-check-row">
+                <input type="checkbox" [checked]="onlyInStock()" (change)="onlyInStock.set(!onlyInStock())">
+                فقط کالاهای موجود
+              </label>
+              <label class="fd-check-row">
+                <input type="checkbox" [checked]="onlyDiscounted()" (change)="onlyDiscounted.set(!onlyDiscounted())">
+                پیشنهادهای تخفیف‌دار
+              </label>
+              <label class="fd-check-row">
+                <input type="checkbox" [checked]="onlyWishlisted()" (change)="onlyWishlisted.set(!onlyWishlisted())">
+                علاقه‌مندی‌های من ({{ cart.wishlist().length.toLocaleString('fa-IR') }})
+              </label>
+            </div>
+
+            <div class="fd-filter-group">
+              <span class="fd-filter-label">دسته‌بندی‌ها</span>
+              <button
+                type="button"
+                class="fd-side-cat"
+                [class.is-active]="category() === 'همه'"
+                (click)="category.set('همه'); mobileFilterOpen.set(false)">
+                <span>همه محصولات</span>
+                <small class="tabular">{{ products.length.toLocaleString('fa-IR') }}</small>
+              </button>
+              @for (cat of categories; track cat) {
+                <button
+                  type="button"
+                  class="fd-side-cat"
+                  [class.is-active]="category() === cat"
+                  (click)="category.set(cat); mobileFilterOpen.set(false)">
+                  <span>{{ cat }}</span>
+                  <small class="tabular">{{ countByCategory(cat).toLocaleString('fa-IR') }}</small>
+                </button>
+              }
+            </div>
+
+            @if (hasFilters()) {
+              <button type="button" class="fd-btn fd-btn-secondary fd-btn-block" (click)="resetFilters()">
+                پاک‌کردن فیلترها
+              </button>
+            }
+          </aside>
+
+          <!-- Product Grid -->
+          <section class="fd-catalog-grid-wrap" aria-label="فهرست محصولات">
+            <div class="fd-product-grid">
+              @for (product of filtered(); track product.id) {
+                <article class="fd-product-card">
+                  <div class="fd-product-media" (click)="openDetail(product)" role="button" tabindex="0" (keydown.enter)="openDetail(product)">
+                    @if (product.image) {
+                      <img [src]="product.image" [alt]="product.name" referrerPolicy="no-referrer">
+                    } @else {
+                      <div class="fd-media-fallback" [attr.data-tone]="product.visualTone">
+                        <span class="fd-fallback-cat">{{ product.category }}</span>
+                        <strong class="fd-fallback-name">{{ product.name }}</strong>
+                      </div>
+                    }
+                    <button
+                      type="button"
+                      class="fd-wish-btn"
+                      [class.is-active]="cart.isWishlisted(product.id)"
+                      [attr.aria-label]="'افزودن یا حذف ' + product.name + ' از علاقه‌مندی‌ها'"
+                      (click)="toggleWishlist($event, product)">
+                      <app-icon name="heart"/>
+                    </button>
+                  </div>
+
+                  <div class="fd-product-body">
+                    <div class="fd-meta-line">
+                      <span>{{ product.category }}</span>
+                      @if (product.tag) {
+                        <span aria-hidden="true">·</span>
+                        <span>{{ product.tag }}</span>
+                      }
+                      <span aria-hidden="true">·</span>
+                      <span class="tabular">امتیاز {{ product.rating }}</span>
+                    </div>
+
+                    <button type="button" class="fd-product-title" (click)="openDetail(product)">
+                      {{ product.name }}
+                    </button>
+                    <p class="fd-product-desc">{{ product.subtitle }}</p>
+
+                    <div class="fd-product-foot">
+                      <div class="fd-price-stack tabular">
+                        @if (product.oldPrice) {
+                          <del>{{ money(product.oldPrice) }}</del>
+                        }
+                        <strong>{{ money(product.price) }} <small>تومان</small></strong>
+                      </div>
+
+                      @if (product.inStock) {
+                        <button type="button" class="fd-quick-add" (click)="addToCart(product, product.variants[0], 1)">
+                          افزودن به سبد
+                        </button>
+                      } @else {
+                        <span class="fd-out-of-stock">ناموجود</span>
+                      }
+                    </div>
+                  </div>
+                </article>
+              } @empty {
+                <div class="fd-empty-box">
+                  <app-icon name="search"/>
+                  <h3>محصولی با این فیلتر پیدا نشد</h3>
+                  <p>عبارت جست‌وجو یا فیلترهای کناری را تغییر دهید.</p>
+                  <button type="button" class="fd-btn fd-btn-secondary" (click)="resetFilters()">
+                    نمایش همه محصولات
+                  </button>
+                </div>
+              }
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- Product Detail Modal -->
+      @if (selected(); as product) {
+        <div class="fd-modal-scrim" (click)="closeDetail()">
+          <article class="fd-detail-modal" role="dialog" aria-modal="true" [attr.aria-label]="product.name" (click)="$event.stopPropagation()">
+            <button type="button" class="fd-modal-close" aria-label="بستن جزئیات" (click)="closeDetail()">
+              <app-icon name="close"/>
+            </button>
+
+            <div class="fd-detail-media">
+              @if (product.image) {
+                <img [src]="product.image" [alt]="product.name" referrerPolicy="no-referrer">
+              } @else {
+                <div class="fd-media-fallback is-large" [attr.data-tone]="product.visualTone">
+                  <span class="fd-fallback-cat">{{ product.category }}</span>
+                  <strong class="fd-fallback-name">{{ product.name }}</strong>
+                </div>
+              }
+            </div>
+
+            <div class="fd-detail-content">
+              <div class="fd-meta-line">
+                <span>{{ product.category }}</span>
+                <span aria-hidden="true">·</span>
+                <span class="tabular">امتیاز {{ product.rating }} ({{ product.reviews.toLocaleString('fa-IR') }} دیدگاه)</span>
+                <span aria-hidden="true">·</span>
+                <span>{{ product.inStock ? 'موجود در انبار' : 'ناموجود' }}</span>
+              </div>
+
+              <h2>{{ product.name }}</h2>
+              <p class="fd-detail-desc">{{ product.description }}</p>
+
+              <div class="fd-detail-price tabular">
+                @if (product.oldPrice) {
+                  <del>{{ money(product.oldPrice) }} تومان</del>
+                }
+                <strong>{{ money(product.price) }} <small>تومان</small></strong>
+              </div>
+
+              @if (product.variants.length) {
+                <div class="fd-variant-block">
+                  <span class="fd-filter-label">انتخاب نوع / وزن</span>
+                  <div class="fd-variant-options">
+                    @for (v of product.variants; track v) {
+                      <button
+                        type="button"
+                        [class.is-active]="selectedVariant() === v"
+                        (click)="selectedVariant.set(v)">
+                        {{ v }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+
+              <div class="fd-purchase-row">
+                <div class="fd-qty-control is-large">
+                  <button type="button" aria-label="کاهش تعداد" (click)="quantity.set(quantity() > 1 ? quantity() - 1 : 1)">
+                    <app-icon name="minus"/>
+                  </button>
+                  <span class="tabular">{{ quantity().toLocaleString('fa-IR') }}</span>
+                  <button type="button" aria-label="افزایش تعداد" (click)="quantity.set(quantity() + 1)">
+                    <app-icon name="plus"/>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  class="fd-btn fd-btn-primary fd-buy-cta"
+                  [disabled]="!product.inStock"
+                  (click)="addToCart(product, selectedVariant(), quantity()); closeDetail()">
+                  {{ product.inStock ? 'افزودن به سبد خرید' : 'موجود شد خبر بده' }}
+                </button>
+              </div>
+
+              <div class="fd-spec-list">
+                <h3>مشخصات فنی</h3>
+                <dl>
+                  @for (spec of product.specs; track spec.label) {
+                    <div>
+                      <dt>{{ spec.label }}</dt>
+                      <dd class="tabular">{{ spec.value }}</dd>
+                    </div>
+                  }
+                </dl>
+              </div>
+
+              <div class="fd-benefits">
+                @for (b of product.benefits; track b) {
+                  <span><app-icon name="check"/> {{ b }}</span>
+                }
+              </div>
+
+              @if (relatedProducts(product).length) {
+                <div class="fd-related-strip">
+                  <h3>محصولات مکمل</h3>
+                  <div class="fd-related-grid">
+                    @for (rel of relatedProducts(product); track rel.id) {
+                      <button type="button" class="fd-related-item" (click)="openDetail(rel)">
+                        <strong>{{ rel.name }}</strong>
+                        <span class="tabular">{{ money(rel.price) }} تومان</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </article>
+        </div>
+      }
+
+      <app-portal-footer [slug]="slug()" [brandName]="siteName() || 'فندق'"/>
+    </div>
+  `
 })
 export class ShopComponent {
-    slug = input.required<string>();
-    private api = inject(PlatformApi);
-    private title = inject(Title);
-    private meta = inject(Meta);
-    private themes = inject(ThemeService);
-    private router = inject(Router);
-    private route = inject(ActivatedRoute);
-    private authSession = inject(AuthSession);
-    auth = this.authSession;
-    siteName = signal('');
-    category = signal('همه');
-    query = signal('');
-    onlyDiscounted = signal(false);
-    sort = signal('featured');
-    selected = signal<Product | null>(null);
-    cartCount = signal(0);
-    message = signal('');
-    busyProduct = signal('');
-    pendingProductId = signal('');
+  readonly slug = input.required<string>();
+  private readonly api = inject(PlatformApi);
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
+  private readonly route = inject(ActivatedRoute);
+  private readonly theme = inject(ThemeService);
+  readonly cart = inject(CartService);
+  private readonly toast = inject(ToastService);
 
-    constructor() {
-        effect(() => {
-            const slug = this.slug();
-            untracked(() => this.api.publicSite(slug).subscribe({
-                next: site => {
-                    const name = String(site['displayName'] ?? 'فندق');
-                    this.siteName.set(name);
-                    this.themes.applyPublic(site['themeJson'], site['primaryColor'], site['accentColor']);
-                    this.title.setTitle(`${name} | فروشگاه`);
-                    this.meta.updateTag({
-                        name: 'description',
-                        content: `محصولات و انتخاب‌های فروشگاه ${name} را ببینید و سفارش‌های خود را پیگیری کنید.`
-                    });
-                    this.loading.set(true);
-                    this.error.set('');
-                    this.api.publicProducts(slug).subscribe({
-                        next: rows => { this.products.set(rows.map((row, index) => this.toProduct(row, index))); this.loading.set(false); },
-                        error: () => { this.products.set([]); this.error.set('فهرست محصولات در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.'); this.loading.set(false); }
-                    });
-                    if (this.authSession.authenticated()) this.loadCart();
-                }
-            }));
-        });
-        this.route.queryParamMap.subscribe(params => this.pendingProductId.set(params.get('addProductId') ?? ''));
-        effect(() => {
-            const id = this.pendingProductId();
-            const product = this.products().find(item => item.id === id);
-            if (id && product && this.authSession.authenticated()) {
-                untracked(() => { this.pendingProductId.set(''); this.addToCart(product); });
-            }
-        });
-    }
+  readonly siteName = signal('');
+  readonly categories = PRODUCT_CATEGORIES;
+  readonly products = FANDOGH_PRODUCTS;
 
-    products = signal<Product[]>([]);
-    loading = signal(false);
-    error = signal('');
-    categories = computed(() => {
-        const counts = new Map<string, number>();
-        for (const product of this.products()) {
-            const name = product.category || 'سایر محصولات';
-            counts.set(name, (counts.get(name) ?? 0) + 1);
+  readonly category = signal('همه');
+  readonly query = signal('');
+  readonly sort = signal('featured');
+  readonly onlyDiscounted = signal(false);
+  readonly onlyInStock = signal(false);
+  readonly onlyWishlisted = signal(false);
+  readonly mobileFilterOpen = signal(false);
+
+  readonly selected = signal<FandoghProduct | null>(null);
+  readonly selectedVariant = signal<string>('');
+  readonly quantity = signal<number>(1);
+
+  readonly hasFilters = computed(() =>
+    this.category() !== 'همه' ||
+    !!this.query().trim() ||
+    this.onlyDiscounted() ||
+    this.onlyInStock() ||
+    this.onlyWishlisted()
+  );
+
+  readonly filtered = computed(() => {
+    const q = this.query().trim().toLocaleLowerCase('fa');
+    let rows = this.products.filter(p =>
+      (this.category() === 'همه' || p.category === this.category()) &&
+      (!this.onlyDiscounted() || !!p.oldPrice) &&
+      (!this.onlyInStock() || p.inStock) &&
+      (!this.onlyWishlisted() || this.cart.isWishlisted(p.id)) &&
+      (!q || `${p.name} ${p.category} ${p.subtitle} ${p.type}`.toLocaleLowerCase('fa').includes(q))
+    );
+    if (this.sort() === 'low') rows = [...rows].sort((a, b) => a.price - b.price);
+    if (this.sort() === 'high') rows = [...rows].sort((a, b) => b.price - a.price);
+    if (this.sort() === 'rating') rows = [...rows].sort((a, b) => this.ratingNum(b.rating) - this.ratingNum(a.rating));
+    return rows;
+  });
+
+  constructor() {
+    effect(() => {
+      const slug = this.slug();
+      untracked(() => {
+        this.theme.setScope(slug);
+        const qp = this.route.snapshot.queryParamMap;
+        const initialQ = qp.get('q');
+        const initialItem = qp.get('item');
+        if (initialQ) this.query.set(initialQ);
+        if (initialItem) {
+          const found = this.products.find(p => p.id === initialItem);
+          if (found) this.openDetail(found);
         }
-        return [{name: 'همه', count: this.products().length}, ...[...counts].sort(([a],[b]) => a.localeCompare(b, 'fa')).map(([name,count]) => ({name,count}))];
-    });
-    filtered = computed(() => {
-        const text = this.query().trim().toLocaleLowerCase('fa');
-        let rows = this.products().filter(p => (this.category() === 'همه' || (p.category || 'سایر محصولات') === this.category())
-            && (!this.onlyDiscounted() || Number(p.oldPrice ?? 0) > 0)
-            && (!text || `${p.name} ${p.category ?? ''} ${p.variantLabel ?? ''} ${p.unitName}`.toLocaleLowerCase('fa').includes(text)));
-        if (this.sort() === 'low') rows = [...rows].sort((a,b) => a.price-b.price);
-        if (this.sort() === 'high') rows = [...rows].sort((a,b) => b.price-a.price);
-        if (this.sort() === 'name') rows = [...rows].sort((a,b) => a.name.localeCompare(b.name, 'fa'));
-        return rows;
-    });
-    money(value: number) { return Number(value || 0).toLocaleString('fa-IR'); }
-    currency(value: string) { return value === 'IRR' ? 'ریال' : value === 'IRT' ? 'تومان' : value; }
-    private toProduct(row: PublicProduct, index: number): Product {
-        const original = Number(row.price || 0);
-        const discount = Number(row.discountAmount || 0);
-        const art = ['art-paper','art-pen','art-cards','art-planner','art-lamp','art-gift','art-digital','art-mug'][index % 8];
-        return {...row, art, oldPrice: discount > 0 ? original : undefined, price: original - discount,
-            description: row.variantLabel ? `${row.variantLabel} · ${row.unitName}` : `واحد فروش: ${row.unitName}`};
-    }
 
-    private loadCart() {
-        this.api.customerCart().subscribe({next: rows => this.cartCount.set(rows.reduce((sum,row) => sum + Number(row['quantity'] ?? 0),0)),error:()=>{}});
-    }
-
-    addToCart(product: Product) {
-        this.message.set('');
-        if (!this.authSession.authenticated()) {
-            void this.router.navigate(['/login'], {queryParams:{returnUrl:`/site/${this.slug()}/shop?addProductId=${product.id}`}});
-            return;
-        }
-        if (this.busyProduct()) return;
-        this.busyProduct.set(product.id);
-        this.api.customerCart().subscribe({
-            next: rows => {
-                const current = Number(rows.find(row => row['productId'] === product.id)?.['quantity'] ?? 0);
-                this.api.send('PUT', `/portal/shop/cart/${encodeURIComponent(product.id)}`, {quantity:current + 1}).subscribe({
-                    next:()=>{this.busyProduct.set('');this.message.set('محصول به سبد خرید اضافه شد.');this.selected.set(null);this.loadCart();},
-                    error:e=>{this.busyProduct.set('');this.message.set(errorMessage(e));}
-                });
-            },
-            error:e=>{this.busyProduct.set('');this.message.set(errorMessage(e));}
+        this.api.publicSite(slug).subscribe({
+          next: site => {
+            const name = String(site['displayName'] ?? 'فندق');
+            this.siteName.set(name);
+            this.theme.syncFromBranding(site);
+            this.title.setTitle(`${name} | فروشگاه مواد اولیه و ابزار قنادی`);
+            this.meta.updateTag({
+              name: 'description',
+              content: `مواد اولیه قنادی، ابزار و تجهیزات کارگاهی در فروشگاه ${name}.`
+            });
+          },
+          error: () => {
+            this.title.setTitle('فندق | فروشگاه مواد اولیه و ابزار قنادی');
+          }
         });
-    }
+      });
+    });
+  }
 
+  countByCategory(cat: string): number {
+    return this.products.filter(p => p.category === cat).length;
+  }
+
+  openDetail(product: FandoghProduct): void {
+    this.selected.set(product);
+    this.selectedVariant.set(product.variants[0] ?? '');
+    this.quantity.set(1);
+  }
+
+  closeDetail(): void {
+    this.selected.set(null);
+  }
+
+  addToCart(product: FandoghProduct, variant: string, qty: number): void {
+    if (!product.inStock) return;
+    this.cart.add(
+      {
+        id: product.id,
+        name: product.name,
+        category: product.category,
+        price: product.price,
+        oldPrice: product.oldPrice,
+        image: product.image,
+        variant,
+        unitLabel: 'عدد'
+      },
+      qty
+    );
+    this.toast.show(`${product.name} به سبد خرید اضافه شد.`);
+  }
+
+  toggleWishlist(event: Event, product: FandoghProduct): void {
+    event.stopPropagation();
+    const added = this.cart.toggleWishlist(product.id);
+    this.toast.show(
+      added ? `${product.name} به علاقه‌مندی‌ها اضافه شد.` : `${product.name} از علاقه‌مندی‌ها حذف شد.`,
+      'info'
+    );
+  }
+
+  relatedProducts(current: FandoghProduct): FandoghProduct[] {
+    return this.products.filter(p => p.id !== current.id && p.inStock).slice(0, 3);
+  }
+
+  resetFilters(): void {
+    this.category.set('همه');
+    this.query.set('');
+    this.onlyDiscounted.set(false);
+    this.onlyInStock.set(false);
+    this.onlyWishlisted.set(false);
+    this.sort.set('featured');
+    this.mobileFilterOpen.set(false);
+  }
+
+  money(value: number): string {
+    return value.toLocaleString('fa-IR');
+  }
+
+  private ratingNum(value: string): number {
+    return Number(
+      value.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace('٫', '.')
+    );
+  }
 }

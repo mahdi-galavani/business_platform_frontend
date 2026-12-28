@@ -3,32 +3,80 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { IconComponent } from '../shared/ui/icon.component';
+import { CartDrawerComponent } from '../shared/ui/cart-drawer.component';
+import { ToastHostComponent } from '../shared/ui/toast-host.component';
 import { groups, linkFor } from './navigation';
 import { AuthSession } from '../core/auth';
+import { ThemeService } from '../core/theme.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, IconComponent],
+  imports: [RouterOutlet, RouterLink, IconComponent, CartDrawerComponent, ToastHostComponent],
   templateUrl: './app.component.html'
 })
 export class AppComponent {
-  private router = inject(Router);
-  auth = inject(AuthSession);
-  private events = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd)), { initialValue: null });
-  url = computed(() => this.events()?.urlAfterRedirects ?? '/');
-  groups = groups;
-  linkFor = linkFor;
-  drawer = signal(false);
-  searchOpen = signal(false);
-  query = signal('');
-  all = groups.flatMap(g => g.items);
-  matches = computed(() => this.all.filter(x => x.label.includes(this.query().trim())));
-  title = computed(() => this.url().startsWith('/learning-room/') ? 'نمای کلاس' :
-    this.all.find(x => linkFor(x.key) === this.url().split('?')[0])?.label ?? 'وب‌سایت عمومی');
-  active(key: string) { return this.url().split('?')[0] === linkFor(key); }
-  navigate(key: string) {
-    this.drawer.set(false); this.searchOpen.set(false); this.query.set('');
+  private readonly router = inject(Router);
+  readonly auth = inject(AuthSession);
+  readonly theme = inject(ThemeService);
+
+  private readonly events = toSignal(
+    this.router.events.pipe(filter(e => e instanceof NavigationEnd)),
+    { initialValue: null }
+  );
+
+  readonly url = computed(() => this.events()?.urlAfterRedirects ?? this.router.url ?? '/');
+  readonly cleanPath = computed(() => this.url().split('?')[0].split('#')[0]);
+  readonly isPublicRoute = computed(() => {
+    const p = this.cleanPath();
+    return p === '/' || p.startsWith('/site/');
+  });
+  readonly isLoginRoute = computed(() => this.cleanPath().startsWith('/login'));
+
+  readonly groups = groups;
+  readonly linkFor = linkFor;
+  readonly drawer = signal(false);
+  readonly searchOpen = signal(false);
+  readonly query = signal('');
+  readonly all = groups.flatMap(g => g.items);
+
+  readonly matches = computed(() =>
+    this.all.filter(x => x.label.includes(this.query().trim()))
+  );
+
+  readonly title = computed(() => {
+    const p = this.cleanPath();
+    if (p.startsWith('/learning-room/')) return 'اتاق یادگیری';
+    if (p === '/settings/themes') return 'ظاهر و تم‌ها';
+    if (p === '/account') return 'حساب کاربری';
+    return this.all.find(x => linkFor(x.key) === p)?.label ?? 'میزکار مدیریت';
+  });
+
+  readonly dashboardClass = computed(() => {
+    const prefs = this.theme.userPrefs();
+    return {
+      'is-compact': prefs.compactDensity,
+      'dash-dark': prefs.mode === 'dark',
+      'dash-light': prefs.mode === 'light'
+    };
+  });
+
+  active(key: string): boolean {
+    const p = this.cleanPath();
+    if (key === 'settings' && p.startsWith('/settings')) return true;
+    return p === linkFor(key);
+  }
+
+  navigate(key: string): void {
+    this.drawer.set(false);
+    this.searchOpen.set(false);
+    this.query.set('');
     void this.router.navigateByUrl(linkFor(key));
   }
-  date = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+
+  readonly date = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(new Date());
 }
