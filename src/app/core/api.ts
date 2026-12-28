@@ -61,6 +61,19 @@ export class PlatformApi {
     publicCourses(slug: string): Observable<PublicCourse[]> {
         return this.http.get<PublicCourse[]>('/api/v1/public/' + encodeURIComponent(slug) + '/courses');
     }
+
+    customerCart(): Observable<Row[]> { return this.get<Row[]>('/portal/shop/cart'); }
+    customerOrders(): Observable<Row[]> { return this.get<Row[]>('/portal/shop/orders'); }
+    customerPortalSite(): Observable<{displayName: string; publicSlug: string | null}> {
+        return this.get<{displayName: string; publicSlug: string | null}>('/portal/site');
+    }
+    customerEnrollments(): Observable<Row[]> { return this.get<Row[]>('/portal/academy/enrollments'); }
+    customerEnroll(classId: string): Observable<{id: string}> {
+        return this.send('POST', '/portal/academy/classes/' + encodeURIComponent(classId) + '/enrollments');
+    }
+    customerCheckout(input: {requestId: string; customerName: string; customerPhone: string; deliveryAddress: string}): Observable<{id: string}> {
+        return this.send('POST', '/portal/shop/checkout', input);
+    }
 }
 
 export function errorMessage(error: unknown): string {

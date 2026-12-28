@@ -19,7 +19,7 @@ type Product = PublicProduct & { art: string; description: string; oldPrice?: nu
                                                                                   [routerLink]="['/site', slug(), 'shop']">فروشگاه</a><a
                         [routerLink]="['/site', slug()]" fragment="about">درباره ما</a><a
                         [routerLink]="['/site', slug()]" fragment="contact">تماس با ما</a></nav>
-                <div class="portal-nav-actions"><a class="portal-login" routerLink="/login" [queryParams]="{returnUrl:'/account'}">حساب من <span>↗</span></a>@if (auth.authenticated()) { <a class="portal-cart" [routerLink]="['/workspace','commerce']" [queryParams]="{resource:'/shop/cart'}">سبد <b>{{ cartCount().toLocaleString('fa-IR') }}</b></a> } @else { <a class="portal-cart" routerLink="/login" [queryParams]="{returnUrl:'/workspace/commerce?resource=%2Fshop%2Fcart'}">سبد</a> }</div>
+                <div class="portal-nav-actions"><a class="portal-login" routerLink="/login" [queryParams]="{returnUrl:'/account'}">حساب من <span>↗</span></a><a class="portal-cart" [routerLink]="auth.authenticated() ? ['/site', slug(), 'cart'] : ['/login']" [queryParams]="auth.authenticated() ? {} : {returnUrl:'/site/' + slug() + '/cart'}">سبد <b>{{ cartCount().toLocaleString('fa-IR') }}</b></a></div>
             </header>
             <section class="catalog-hero shop-catalog-hero">
                 <div class="catalog-hero-text"><span class="portal-kicker">انتخاب‌شده با دقت</span>
@@ -218,7 +218,7 @@ export class ShopComponent {
     }
 
     private loadCart() {
-        this.api.get<Row[]>('/shop/cart').subscribe({next: rows => this.cartCount.set(rows.reduce((sum,row) => sum + Number(row['quantity'] ?? 0),0)),error:()=>{}});
+        this.api.customerCart().subscribe({next: rows => this.cartCount.set(rows.reduce((sum,row) => sum + Number(row['quantity'] ?? 0),0)),error:()=>{}});
     }
 
     addToCart(product: Product) {
@@ -229,8 +229,14 @@ export class ShopComponent {
         }
         if (this.busyProduct()) return;
         this.busyProduct.set(product.id);
-        this.api.send('PUT', `/shop/cart/${encodeURIComponent(product.id)}`, {quantity:1}).subscribe({
-            next:()=>{this.busyProduct.set('');this.message.set('محصول به سبد خرید اضافه شد.');this.selected.set(null);this.loadCart();},
+        this.api.customerCart().subscribe({
+            next: rows => {
+                const current = Number(rows.find(row => row['productId'] === product.id)?.['quantity'] ?? 0);
+                this.api.send('PUT', `/portal/shop/cart/${encodeURIComponent(product.id)}`, {quantity:current + 1}).subscribe({
+                    next:()=>{this.busyProduct.set('');this.message.set('محصول به سبد خرید اضافه شد.');this.selected.set(null);this.loadCart();},
+                    error:e=>{this.busyProduct.set('');this.message.set(errorMessage(e));}
+                });
+            },
             error:e=>{this.busyProduct.set('');this.message.set(errorMessage(e));}
         });
     }

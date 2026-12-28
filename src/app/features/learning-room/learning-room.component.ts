@@ -13,6 +13,7 @@ import { display } from '../../shared/formatting/labels';
 export class LearningRoomComponent {
   classId = input.required<string>();
   enrollmentId = input<string>();
+  customer = input(false);
   private api = inject(PlatformApi);
   data = signal<Row | null>(null);
   report = signal<Row | null>(null);
@@ -26,7 +27,7 @@ export class LearningRoomComponent {
   private request = 0;
   constructor() {
     effect(() => {
-      this.classId(); this.enrollmentId();
+      this.classId(); this.enrollmentId(); this.customer();
       untracked(() => { this.selected.set(null); this.assignment.set(null); this.message.set(''); this.load(); });
     });
   }
@@ -37,26 +38,30 @@ export class LearningRoomComponent {
   load() {
     const request = ++this.request;
     const cls = encodeURIComponent(this.classId()), enrollment = this.enrollmentId();
-    const path = '/lms/workspace/classes/' + cls + (enrollment ? '/enrollments/' + encodeURIComponent(enrollment) : '');
+    const path = this.customer() && enrollment
+      ? '/portal/academy/classes/' + cls + '/enrollments/' + encodeURIComponent(enrollment) + '/learning'
+      : '/lms/workspace/classes/' + cls + (enrollment ? '/enrollments/' + encodeURIComponent(enrollment) : '');
     this.busy.set(true); this.error.set(''); this.data.set(null); this.report.set(null);
     this.api.get<Row>(path).subscribe({
       next: data => { if (request === this.request) { this.data.set(data); this.busy.set(false); } },
       error: e => { if (request === this.request) { this.error.set(errorMessage(e)); this.busy.set(false); } }
     });
-    if (enrollment) this.api.get<Row>('/lms/assessment/classes/' + cls + '/enrollments/' + encodeURIComponent(enrollment) + '/report')
+    if (enrollment) this.api.get<Row>(this.customer()
+      ? '/portal/academy/classes/' + cls + '/enrollments/' + encodeURIComponent(enrollment) + '/report'
+      : '/lms/assessment/classes/' + cls + '/enrollments/' + encodeURIComponent(enrollment) + '/report')
       .subscribe({ next: r => { if (request === this.request) this.report.set(r); }, error: () => {} });
   }
   complete(lesson: Row) {
     const enrollment = this.enrollmentId();
     if (!enrollment || this.busy()) return;
-    this.send('/lms/classes/' + encodeURIComponent(this.classId()) + '/enrollments/' + encodeURIComponent(enrollment)
+    this.send((this.customer() ? '/portal/academy' : '/lms') + '/classes/' + encodeURIComponent(this.classId()) + '/enrollments/' + encodeURIComponent(enrollment)
       + '/lessons/' + encodeURIComponent(String(lesson['id'])) + '/complete');
   }
   startAssignment(row: Row) { this.assignment.set(row); this.answer = ''; this.error.set(''); }
   submitAssignment() {
     const enrollment = this.enrollmentId(), assignment = this.assignment();
     if (!enrollment || !assignment || !this.answer.trim() || this.busy()) return;
-    this.send('/lms/assessment/classes/' + encodeURIComponent(this.classId()) + '/enrollments/' + encodeURIComponent(enrollment)
+    this.send((this.customer() ? '/portal/academy/classes/' : '/lms/assessment/classes/') + encodeURIComponent(this.classId()) + '/enrollments/' + encodeURIComponent(enrollment)
       + '/assignments/' + encodeURIComponent(String(assignment['id'])) + '/submissions', { body: this.answer });
   }
   private send(path: string, body?: unknown) {

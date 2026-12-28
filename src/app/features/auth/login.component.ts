@@ -1,68 +1,57 @@
-import {Component, inject, signal} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {ActivatedRoute, Router} from '@angular/router';
-import {AuthSession} from '../../core/auth';
-import {errorMessage} from '../../core/api';
+import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AuthSession } from '../../core/auth';
+import { errorMessage } from '../../core/api';
 
 @Component({
-    selector: 'app-login', imports: [FormsModule], template: `
-        <main class="login-page" dir="rtl">
-            <section class="login-card">
-                <div class="login-brand"><span class="login-mark">W</span>
-                    <div><strong>WEECAN</strong><small>میزکار کسب‌وکار</small></div>
-                </div>
-                <span class="eyebrow">ورود امن به سامانه</span>
-                <h1>خوش آمدید</h1>
-                <p class="login-intro">برای ادامه، اطلاعات حساب و سازمان خود را وارد کنید.</p>
-                <form (ngSubmit)="submit()" #form="ngForm">
-                    <label>شناسه سازمان<input name="tenantId" [(ngModel)]="tenantId" required placeholder="UUID سازمان"
-                                              autocomplete="organization" dir="ltr"></label>
-                    <label>نام کاربری<input name="username" [(ngModel)]="username" required autocomplete="username"
-                                            dir="ltr"></label>
-                    <label>گذرواژه<input name="password" [(ngModel)]="password" required type="password"
-                                         autocomplete="current-password" dir="ltr"></label>
-                    <label>کد تأیید دومرحله‌ای <span class="optional-label">در صورت فعال بودن</span><input
-                            name="mfaCode" [(ngModel)]="mfaCode" inputmode="numeric" autocomplete="one-time-code"
-                            dir="ltr"></label>
-                    @if (error()) {
-                        <p class="login-error" role="alert">{{ error() }}</p>
-                    }
-                    <button class="login-submit" type="submit"
-                            [disabled]="form.invalid || busy()">{{ busy() ? 'در حال ورود…' : 'ورود به سامانه' }}
-                    </button>
-                </form>
-                <small class="login-note">دسترسی شما بر اساس عضویت و مجوزهای سازمان بررسی می‌شود.</small>
-            </section>
-        </main>
-    `
+  selector: 'app-login',
+  imports: [FormsModule, RouterLink],
+  template: `
+    <main class="login-layout" dir="rtl">
+      <aside class="login-story" aria-label="دربارهٔ فندق">
+        <a class="login-story-brand" routerLink="/"><span class="login-story-mark">ف</span><span>فندق<small>آموزش · تجربه · رشد</small></span></a>
+        <div class="login-story-copy"><span class="login-story-kicker">به دنیای فندق خوش آمدی</span><h2>هر قدم،<br><em>یک تجربهٔ تازه.</em></h2><p>برای ادامهٔ یادگیری، خریدها و مسیرت وارد حسابت شو.</p></div>
+        <div class="login-story-seal" aria-hidden="true"><span>F</span><i></i><b>FANDOGH</b></div>
+        <span class="login-story-foot">یک فضای آرام برای انتخاب و یادگیری</span>
+      </aside>
+      <section class="login-card" aria-labelledby="login-title">
+        <div class="login-card-top"><span class="login-card-mark">ف</span><span class="login-card-caption">ورود امن به حساب</span></div>
+        <span class="login-eyebrow">حساب کاربری فندق</span>
+        <h1 id="login-title">خوش برگشتی</h1>
+        <p class="login-intro">نام کاربری و رمز عبورت را وارد کن.</p>
+        <form (ngSubmit)="submit()" #form="ngForm">
+          <label class="login-field">نام کاربری<input name="username" [(ngModel)]="username" required autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="نام کاربری"></label>
+          <label class="login-field">رمز عبور<span class="login-password-wrap"><input name="password" [(ngModel)]="password" required [type]="passwordVisible() ? 'text' : 'password'" autocomplete="current-password" dir="ltr" placeholder="رمز عبور"><button type="button" class="login-password-toggle" (click)="passwordVisible.set(!passwordVisible())" [attr.aria-label]="passwordVisible() ? 'پنهان‌کردن رمز عبور' : 'نمایش رمز عبور'" [attr.aria-pressed]="passwordVisible()">{{ passwordVisible() ? 'پنهان' : 'نمایش' }}</button></span></label>
+          @if (error()) { <p class="login-error" role="alert">{{ error() }}</p> }
+          <button class="login-submit" type="submit" [disabled]="form.invalid || busy()">{{ busy() ? 'در حال ورود…' : 'ورود به حساب' }}<span aria-hidden="true">←</span></button>
+        </form>
+        <p class="login-help">برای دریافت یا بازیابی دسترسی، با مدیر سازمانت تماس بگیر.</p>
+        <a class="login-home-link" routerLink="/">بازگشت به سایت فندق</a>
+      </section>
+    </main>
+  `
 })
 export class LoginComponent {
-    private readonly auth = inject(AuthSession);
-    private readonly router = inject(Router);
-    private readonly route = inject(ActivatedRoute);
-    username = '';
-    password = '';
-    tenantId = '00000000-0000-0000-0000-000000000001';
-    mfaCode = '';
-    busy = signal(false);
-    error = signal('');
+  private readonly auth = inject(AuthSession);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  username = '';
+  password = '';
+  passwordVisible = signal(false);
+  busy = signal(false);
+  error = signal('');
 
-    submit(): void {
-        if (this.busy()) return;
-        this.busy.set(true);
-        this.error.set('');
-        this.auth.login({
-            username: this.username.trim(), password: this.password, tenantId: this.tenantId.trim(),
-            ...(this.mfaCode.trim() ? {mfaCode: this.mfaCode.trim()} : {})
-        }).subscribe({
-            next: () => {
-                const target = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/';
-                void this.router.navigateByUrl(target.startsWith('/') && !target.startsWith('//') ? target : '/');
-            },
-            error: error => {
-                this.error.set(errorMessage(error));
-                this.busy.set(false);
-            }
-        });
-    }
+  submit(): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    this.auth.login({username: this.username.trim(), password: this.password}).subscribe({
+      next: () => {
+        const target = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/';
+        void this.router.navigateByUrl(target.startsWith('/') && !target.startsWith('//') ? target : '/');
+      },
+      error: error => { this.error.set(errorMessage(error)); this.busy.set(false); }
+    });
+  }
 }

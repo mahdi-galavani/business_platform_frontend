@@ -136,7 +136,7 @@ export const catalog: Record<string, Section> = {
                 },
                 post('ثبت سفارش سبد', '/shop/checkout', [req(), f('warehouseId', 'شناسه انبار'), f('locationId', 'شناسه محل')])
             ]),
-            resource('سفارش‌های فروش', '/shop/orders', 'id status currency total createdAt', [
+            resource('سفارش‌های فروش', '/shop/orders', 'id customerName customerPhone deliveryAddress status currency total createdAt', [
                 action('تحویل سفارش', '/shop/orders/{id}/fulfill'), action('لغو سفارش', '/shop/orders/{id}/cancel'),
                 action('مرجوعی', '/shop/orders/{id}/returns', [req(), f('productId', 'شناسه کالا'), f('quantity', 'تعداد', 'number', 1)])
             ]),

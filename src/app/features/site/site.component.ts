@@ -3,6 +3,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { PlatformApi, PublicCourse, PublicProduct, Row, errorMessage } from '../../core/api';
 import { ThemeService } from '../../core/theme';
+import { AuthSession } from '../../core/auth';
 import { MarkdownComponent } from '../../shared/ui/markdown.component';
 
 @Component({
@@ -14,7 +15,7 @@ import { MarkdownComponent } from '../../shared/ui/markdown.component';
           <nav aria-label="منوی سایت">
             <a [routerLink]="['/site', slug()]">خانه</a><a [routerLink]="['/site', slug(), 'courses']">دوره‌ها</a><a [routerLink]="['/site', slug(), 'shop']">فروشگاه</a><a [routerLink]="['/site', slug()]" fragment="about">درباره ما</a><a [routerLink]="['/site', slug()]" fragment="contact">تماس با ما</a>
           </nav>
-          <a class="portal-login" routerLink="/login" [queryParams]="{returnUrl:'/account'}">ورود به حساب <span>↗</span></a>
+          <div class="portal-nav-actions"><a class="portal-search-link" [routerLink]="['/site',slug(),'shop']" aria-label="جست‌وجو در فروشگاه">⌕</a><a class="portal-login" [routerLink]="auth.authenticated() ? ['/account'] : ['/login']" [queryParams]="auth.authenticated() ? {} : {returnUrl:'/account'}">{{ auth.authenticated() ? 'حساب من' : 'ورود به حساب' }} <span>↗</span></a><a class="portal-cart" [routerLink]="auth.authenticated() ? ['/site',slug(),'cart'] : ['/login']" [queryParams]="auth.authenticated() ? {} : {returnUrl:'/site/' + slug() + '/cart'}">سبد <b>{{ cartCount().toLocaleString('fa-IR') }}</b></a></div>
         </header>
         @if (error()) { <p class="portal-error">{{ error() }}</p> }
         @if (pageData(); as page) {
@@ -43,10 +44,13 @@ export class SiteComponent {
   slug = input.required<string>();
   page = input<string>();
   private api = inject(PlatformApi);
+  private authSession = inject(AuthSession);
+  auth = this.authSession;
   private themes = inject(ThemeService);
   private title = inject(Title);
   private meta = inject(Meta);
   pages = signal<Row[]>([]);
+  cartCount = signal(0);
   featuredProducts = signal<PublicProduct[]>([]);
   featuredCourses = signal<PublicCourse[]>([]);
   site = signal<Row | null>(null);
@@ -61,6 +65,7 @@ export class SiteComponent {
         const request = ++this.request;
         this.pages.set([]); this.pageData.set(null); this.site.set(null); this.error.set('');
         this.api.publicSite(slug).subscribe({ next: r => { if (request === this.request) { this.site.set(r); this.themes.applyPublic(r['themeJson'], r['primaryColor'], r['accentColor']); this.title.setTitle(`${r['displayName'] ?? 'وب‌سایت'} | آموزش و فروشگاه`); this.meta.updateTag({name:'description', content:`دوره‌ها، فروشگاه و تجربهٔ ${r['displayName'] ?? 'ما'} را ببینید.`}); } }, error: e => { if (request === this.request) this.error.set(errorMessage(e)); } });
+        if (this.authSession.authenticated()) this.api.customerCart().subscribe({next: rows => this.cartCount.set(rows.reduce((sum,row) => sum + Number(row['quantity'] ?? 0),0)), error: () => {}});
         this.api.publicPages(slug).subscribe({ next: r => { if (request === this.request) this.pages.set(r); }, error: () => {} });
         if (!page) {
           this.api.publicProducts(slug).subscribe({next:r=>{if(request===this.request)this.featuredProducts.set(r.slice(0,3));},error:()=>{}});

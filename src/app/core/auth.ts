@@ -3,25 +3,29 @@ import {HttpClient} from '@angular/common/http';
 import {CanActivateFn, Router} from '@angular/router';
 import {Observable, tap} from 'rxjs';
 
-export type LoginResponse = { accessToken: string; tenantId: string; userId: string; expiresAt: string };
-export type LoginRequest = { username: string; password: string; tenantId: string; mfaCode?: string };
+export type LoginResponse = { accessToken: string; tenantId: string };
+export type LoginRequest = { username: string; password: string; tenantId?: string };
 
 @Injectable({providedIn: 'root'})
 export class AuthSession {
     private readonly http = inject(HttpClient);
     private readonly router = inject(Router);
-    private readonly tokenState = signal<string | null>(null);
+    private readonly tokenState = signal<string | null>(this.readStoredToken());
     readonly authenticated = this.tokenState.asReadonly();
 
     login(request: LoginRequest): Observable<LoginResponse> {
         return this.http.post<LoginResponse>('/api/v1/auth/login', request).pipe(
-            tap(response => this.tokenState.set(response.accessToken))
+            tap(response => {
+                this.tokenState.set(response.accessToken);
+                try { sessionStorage.setItem('fandogh.accessToken', response.accessToken); } catch { /* storage may be disabled */ }
+            })
         );
     }
 
     logout(): void {
         const token = this.tokenState();
         if (!token) {
+            this.clearStoredToken();
             void this.router.navigateByUrl('/login');
             return;
         }
@@ -29,13 +33,23 @@ export class AuthSession {
             .subscribe({
                 complete: () => {
                     this.tokenState.set(null);
+                    this.clearStoredToken();
                     void this.router.navigateByUrl('/login');
                 },
                 error: () => {
                     this.tokenState.set(null);
+                    this.clearStoredToken();
                     void this.router.navigateByUrl('/login');
                 }
             });
+    }
+
+    private readStoredToken(): string | null {
+        try { return sessionStorage.getItem('fandogh.accessToken'); } catch { return null; }
+    }
+
+    private clearStoredToken(): void {
+        try { sessionStorage.removeItem('fandogh.accessToken'); } catch { /* storage may be disabled */ }
     }
 }
 
