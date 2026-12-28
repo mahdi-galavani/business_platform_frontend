@@ -1,77 +1,411 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { PlatformApi, PublicCourse, PublicProduct, Row, errorMessage } from '../../core/api';
-import { ThemeService } from '../../core/theme';
+import { PlatformApi, Row } from '../../core/api';
+import { CartService } from '../../core/cart.service';
+import { ThemeService } from '../../core/theme.service';
+import {
+  ACADEMY_WORKSHOP_IMAGE,
+  EDITORIAL_ARTICLES,
+  FANDOGH_COURSES,
+  FANDOGH_PRODUCTS,
+  FandoghProduct,
+  HERO_IMAGE,
+  TESTIMONIALS
+} from '../../core/fandogh-catalog';
 import { MarkdownComponent } from '../../shared/ui/markdown.component';
+import { PortalHeaderComponent } from '../../shared/ui/portal-header.component';
+import { PortalFooterComponent } from '../../shared/ui/portal-footer.component';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { ToastService } from '../../shared/ui/toast.service';
 
 @Component({
-  imports: [RouterLink, MarkdownComponent],
+  imports: [RouterLink, MarkdownComponent, PortalHeaderComponent, PortalFooterComponent, IconComponent],
   template: `
-    <main class="public-portal" dir="rtl">
-        <header class="portal-nav">
-          <a class="portal-brand" [routerLink]="['/site', slug()]"><span class="portal-mark">W</span><span>{{ site()?.['displayName'] ?? 'WEECAN' }}<small>یادگیری، رشد، تجربه</small></span></a>
-          <nav aria-label="منوی سایت">
-            <a [routerLink]="['/site', slug()]">خانه</a><a [routerLink]="['/site', slug(), 'courses']">دوره‌ها</a><a [routerLink]="['/site', slug(), 'shop']">فروشگاه</a><a [routerLink]="['/site', slug()]" fragment="about">درباره ما</a><a [routerLink]="['/site', slug()]" fragment="contact">تماس با ما</a>
-          </nav>
-          <a class="portal-login" routerLink="/login" [queryParams]="{returnUrl:'/account'}">ورود به حساب <span>↗</span></a>
-        </header>
-        @if (error()) { <p class="portal-error">{{ error() }}</p> }
-        @if (pageData(); as page) {
-          <article class="portal-article"><a class="portal-back" [routerLink]="['/site', slug()]">← بازگشت به خانه</a><span class="portal-kicker">{{ site()?.['displayName'] ?? 'وب‌سایت' }}</span><h1>{{ page['title'] }}</h1><p class="portal-lead">{{ page['summary'] }}</p><app-markdown [text]="content()"/></article>
-        } @else {
-          <main>
-            <section class="portal-hero">
-              <div class="portal-hero-copy"><span class="portal-kicker">جایی برای رشد و تجربه‌های تازه</span><h1>یادگیریِ عمیق،<br><em>تجربه‌ای ماندگار.</em></h1><p>مسیرت را با آموزش‌های کاربردی و انتخاب‌های سنجیده بساز. از همین‌جا شروع کن.</p><div class="portal-actions"><a class="portal-primary" [routerLink]="['/site', slug(), 'courses']">کشف دوره‌ها <span>←</span></a><a class="portal-secondary" href="#about">داستان ما</a></div><div class="portal-proof"><span class="proof-stars">✦ ✦ ✦ ✦ ✦</span><span>برای مسیرهای واقعی زندگی و کار</span></div></div>
-              <div class="portal-art" aria-hidden="true"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-card"><span>W</span><small>GROW WITH INTENTION</small><b>مسیر تو،<br>از این‌جا.</b><i>01 — 05</i></div><div class="art-stamp">دانش<br>با کیفیت</div></div>
-              <div class="portal-hero-caption">{{ site()?.['displayName'] ?? 'WEECAN' }} <span>— آموزش و انتخاب آگاهانه</span></div>
-            </section>
-            <section class="portal-intro"><span class="portal-kicker">نگاهی تازه به یادگیری</span><h2>هر قدم، فرصتی برای<br><em>ساختن نسخهٔ بهتر تو.</em></h2><p>محتوای باکیفیت، تجربه‌ای روان و فضایی برای رشد؛ همه‌چیز برای اینکه با اطمینان قدم بعدی را برداری.</p></section>
-            <section id="courses" class="portal-section"><div class="portal-section-head"><div><span class="portal-kicker">یاد بگیر و پیش برو</span><h2>دوره‌ها</h2></div><a class="portal-section-note portal-view-all" [routerLink]="['/site', slug(), 'courses']">مشاهدهٔ همهٔ دوره‌ها ←</a></div><div class="portal-feature-card course-feature"><div class="feature-no">01</div><div><span class="portal-kicker">آکادمی {{ site()?.['displayName'] ?? 'WEECAN' }}</span><h3>مهارت‌هایی برای<br>قدم بعدی تو</h3><p>دوره‌ها و تجربه‌های آموزشی را ببین و مسیر یادگیری‌ات را در حساب کاربری دنبال کن.</p><a class="portal-text-link" [routerLink]="['/site', slug(), 'courses']">دیدن دوره‌ها <span>←</span></a></div><div class="feature-visual course-visual"><span>LEARN<br>WITH<br>MEANING</span><i>✳</i></div></div></section>
-            <section id="shop" class="portal-section shop-section"><div class="portal-section-head"><div><span class="portal-kicker">انتخاب‌های سنجیده</span><h2>فروشگاه</h2></div><a class="portal-section-note portal-view-all" [routerLink]="['/site', slug(), 'shop']">رفتن به فروشگاه ←</a></div><div class="portal-feature-card shop-feature"><div class="feature-visual shop-visual"><div class="shop-sun"></div><span>CURATED<br>FOR YOU</span></div><div><span class="portal-kicker">فروشگاه {{ site()?.['displayName'] ?? 'WEECAN' }}</span><h3>چیزهایی که<br>به کارت می‌آیند</h3><p>ابزارهایی برای یادگیری، خلق‌کردن و ساختن لحظه‌های خوب.</p><a class="portal-text-link" [routerLink]="['/site', slug(), 'shop']">دیدن محصولات <span>←</span></a></div><div class="feature-no">02</div></div></section>
-            @if (featuredCourses().length) { <section class="home-live-section"><div class="portal-section-head"><div><span class="portal-kicker">از آکادمی</span><h2>شروع یک مسیر تازه</h2></div><a class="portal-section-note portal-view-all" [routerLink]="['/site', slug(), 'courses']">همهٔ دوره‌ها ←</a></div><div class="home-live-grid">@for (course of featuredCourses(); track course.id) { <article class="home-course-card"><span class="home-live-label">{{ course.level }}</span><h3>{{ course.title }}</h3><p>{{ course.instructorName || 'مدرس آکادمی' }} @if (course.startsOn) { <span>· شروع {{ date(course.startsOn) }}</span> }</p><strong>{{ money(course.tuition) }} {{ currency(course.currency) }}</strong><a [routerLink]="['/site', slug(), 'courses']">مشاهدهٔ دوره ↗</a></article> }</div></section> }
-            @if (featuredProducts().length) { <section class="home-live-section"><div class="portal-section-head"><div><span class="portal-kicker">از فروشگاه</span><h2>انتخاب‌های این هفته</h2></div><a class="portal-section-note portal-view-all" [routerLink]="['/site', slug(), 'shop']">همهٔ محصولات ←</a></div><div class="home-live-grid">@for (product of featuredProducts(); track product.id) { <article class="home-product-card"><div class="home-product-art art-{{ productArt(product.id) }}"><span>{{ product.category || 'محصول' }}</span></div><div class="home-product-copy"><h3>{{ product.name }}</h3><p>{{ product.variantLabel || product.unitName }}</p><strong>{{ money(product.price - product.discountAmount) }} {{ currency(product.currency) }}</strong><a [routerLink]="['/site', slug(), 'shop']">مشاهدهٔ محصول ↗</a></div></article> }</div></section> }
-            <section id="about" class="portal-about"><div><span class="portal-kicker">با هم، آگاهانه‌تر</span><h2>دربارهٔ ما</h2><p>ما باور داریم یادگیری خوب و انتخاب درست، می‌توانند راه را روشن‌تر کنند. {{ site()?.['displayName'] ?? 'WEECAN' }} فضایی برای همین تجربه است.</p><a class="portal-secondary" href="#contact">بیشتر آشنا شو</a></div><div class="about-quote"><span>“</span><p>کیفیت، در جزئیاتی‌ست که هر روز به آن‌ها پایبند می‌مانیم.</p><small>{{ site()?.['displayName'] ?? 'WEECAN' }} · ارزش‌های ما</small></div></section>
-            <section id="contact" class="portal-contact"><div><span class="portal-kicker">در ارتباط بمانیم</span><h2>تماس با ما</h2><p>سؤالی داری یا برای انتخاب مسیرت راهنمایی می‌خواهی؟ پیام بده تا گفت‌وگو را شروع کنیم.</p></div><div class="contact-pages"><span>صفحه‌های منتشرشده</span>@for (p of pages(); track p['slug']) { <a [routerLink]="['/site', slug(), p['slug']]">{{ p['title'] }} <b>↗</b></a> } @empty { <p>صفحهٔ تماس یا اطلاعات تکمیلی هنوز منتشر نشده است.</p> }</div></section>
-          </main>
-        }
-        <footer class="portal-footer"><a class="portal-brand" [routerLink]="['/site', slug()]"><span class="portal-mark">W</span><span>{{ site()?.['displayName'] ?? 'WEECAN' }}<small>یادگیری، رشد، تجربه</small></span></a><span>ساخته‌شده برای مسیرهای معنادار.</span><a routerLink="/login">ورود به حساب ↗</a></footer>
-    </main>
+    <div class="fd-page" dir="rtl">
+      <app-portal-header [slug]="slug()" [brandName]="brandName()" [active]="pageData() ? 'page' : 'home'"/>
+
+      @if (pageData(); as page) {
+        <main class="fd-container fd-cms-article">
+          <a class="fd-back-link" [routerLink]="['/site', slug()]">
+            <app-icon name="arrowRight"/> بازگشت به صفحه اصلی
+          </a>
+          <span class="fd-kicker">{{ brandName() }}</span>
+          <h1 class="fd-page-title">{{ page['title'] }}</h1>
+          @if (page['summary']) {
+            <p class="fd-lead">{{ page['summary'] }}</p>
+          }
+          <div class="fd-cms-body">
+            <app-markdown [text]="content()"/>
+          </div>
+        </main>
+      } @else {
+        <main>
+          <!-- Hero Section -->
+          <section class="fd-hero">
+            <div class="fd-container fd-hero-grid">
+              <div class="fd-hero-copy">
+                <span class="fd-kicker">آکادمی و فروشگاه {{ brandName() }}</span>
+                <h1>هنر پخت معاصر، از مواد اصیل تا میز کار شما.</h1>
+                <p class="fd-hero-lead">
+                  دوره‌های تخصصی شیرینی‌پزی و نان‌های تخمیری، همراه با مجموعه‌ای دست‌چین‌شده از مواد اولیه و ابزارهای دقیق قنادی.
+                </p>
+                <div class="fd-hero-actions">
+                  <a class="fd-btn fd-btn-primary" [routerLink]="['/site', slug(), 'courses']">
+                    مرور دوره‌های آکادمی
+                    <app-icon name="arrowLeft"/>
+                  </a>
+                  <a class="fd-btn fd-btn-ghost" [routerLink]="['/site', slug(), 'shop']">
+                    بازدید از فروشگاه
+                  </a>
+                </div>
+                <div class="fd-hero-facts tabular">
+                  <span>۶ دوره تخصصی فعال</span>
+                  <span class="fd-sep" aria-hidden="true">·</span>
+                  <span>مواد اولیه اروپایی</span>
+                  <span class="fd-sep" aria-hidden="true">·</span>
+                  <span>ارسال سراسری</span>
+                </div>
+              </div>
+
+              <div class="fd-hero-media">
+                <img
+                  [src]="heroImage"
+                  alt="کروسان‌های لایه‌ای فرانسوی و آنترمه فندق روی میز سنگ تراورتن در نور صبح"
+                  referrerPolicy="no-referrer"
+                  (error)="onImgError($event)">
+              </div>
+            </div>
+          </section>
+
+          <!-- Featured Store Products -->
+          <section class="fd-section">
+            <div class="fd-container">
+              <div class="fd-section-head">
+                <div>
+                  <span class="fd-kicker">فروشگاه {{ brandName() }}</span>
+                  <h2>انتخاب‌های منتخب فصل</h2>
+                </div>
+                <a class="fd-text-cta" [routerLink]="['/site', slug(), 'shop']">
+                  مشاهده همه محصولات
+                  <app-icon name="arrowLeft"/>
+                </a>
+              </div>
+
+              <div class="fd-home-product-grid">
+                @for (product of featuredProducts; track product.id) {
+                  <article class="fd-product-card">
+                    <a
+                      class="fd-product-media"
+                      [routerLink]="['/site', slug(), 'shop']"
+                      [queryParams]="{ item: product.id }">
+                      @if (product.image) {
+                        <img
+                          [src]="product.image"
+                          [alt]="product.name"
+                          referrerPolicy="no-referrer"
+                          (error)="onImgError($event)">
+                      } @else {
+                        <div class="fd-media-fallback" [attr.data-tone]="product.visualTone">
+                          <span>{{ product.category }}</span>
+                        </div>
+                      }
+                      <button
+                        type="button"
+                        class="fd-wish-btn"
+                        [class.is-active]="cart.isWishlisted(product.id)"
+                        [attr.aria-label]="'علاقه‌مندی ' + product.name"
+                        (click)="toggleWishlist($event, product)">
+                        <app-icon name="heart"/>
+                      </button>
+                    </a>
+                    <div class="fd-product-body">
+                      <div class="fd-meta-line">
+                        <span>{{ product.category }}</span>
+                        <span aria-hidden="true">·</span>
+                        <span class="tabular">امتیاز {{ product.rating }}</span>
+                      </div>
+                      <a class="fd-product-title" [routerLink]="['/site', slug(), 'shop']" [queryParams]="{ item: product.id }">
+                        {{ product.name }}
+                      </a>
+                      <p class="fd-product-desc">{{ product.subtitle }}</p>
+                      <div class="fd-product-foot">
+                        <div class="fd-price-stack tabular">
+                          @if (product.oldPrice) {
+                            <del>{{ money(product.oldPrice) }}</del>
+                          }
+                          <strong>{{ money(product.price) }} <small>تومان</small></strong>
+                        </div>
+                        <button type="button" class="fd-quick-add" (click)="addToCart(product)">
+                          افزودن به سبد
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                }
+              </div>
+            </div>
+          </section>
+
+          <!-- Academy Spotlight -->
+          <section class="fd-section fd-section-alt">
+            <div class="fd-container">
+              <div class="fd-academy-split">
+                <div class="fd-academy-photo">
+                  <img
+                    [src]="academyImage"
+                    alt="استاد شیرینی‌پزی در حال پاشیدن پودر قند روی تارت میوه‌ای در کارگاه آموزشی فندق"
+                    referrerPolicy="no-referrer"
+                    (error)="onImgError($event)">
+                </div>
+                <div class="fd-academy-copy">
+                  <span class="fd-kicker">آکادمی {{ brandName() }}</span>
+                  <h2>یادگیری عمیق، با تکیه بر تکنیک و دلیل علمی هر مرحله</h2>
+                  <p>
+                    در کلاس‌های آنلاین و حضوری فندق، به جای حفظ کردن یک دستور ساده، منطق بافت، دما و نسبت مواد را در کنار سرآشپزهای باسابقه تمرین می‌کنید.
+                  </p>
+                  <div class="fd-course-list">
+                    @for (course of featuredCourses; track course.id) {
+                      <a class="fd-course-row" [routerLink]="['/site', slug(), 'courses']" [queryParams]="{ course: course.id }">
+                        <div class="fd-course-row-main">
+                          <span class="fd-course-row-num tabular">{{ course.code }}</span>
+                          <div>
+                            <strong>{{ course.title }}</strong>
+                            <span class="fd-meta-line">
+                              <span>{{ course.instructor }}</span>
+                              <span aria-hidden="true">·</span>
+                              <span>{{ course.format }}</span>
+                              <span aria-hidden="true">·</span>
+                              <span class="tabular">{{ course.hours.toLocaleString('fa-IR') }} ساعت</span>
+                            </span>
+                          </div>
+                        </div>
+                        <span class="fd-course-row-price tabular">{{ money(course.price) }} تومان</span>
+                      </a>
+                    }
+                  </div>
+                  <a class="fd-btn fd-btn-primary" [routerLink]="['/site', slug(), 'courses']">
+                    مشاهده کامل دوره‌ها و ثبت‌نام
+                    <app-icon name="arrowLeft"/>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Brand Story & Proof -->
+          <section id="story" class="fd-section fd-story-band">
+            <div class="fd-container">
+              <div class="fd-story-grid">
+                <div>
+                  <span class="fd-kicker">فلسفه ما</span>
+                  <h2>دقت کارگاهی در خدمت آرامش و کیفیت پخت خانگی</h2>
+                  <p class="fd-story-text">
+                    فندق از یک کارگاه کوچک نان و شیرینی آغاز شد؛ جایی که پیدا کردن آرد با پروتئین واقعی، شکلات خالص و آموزش روشن هم‌زمان در یک جا سخت بود. امروز آکادمی و فروشگاه فندق با یک استاندارد واحد کنار هم هستند تا هر نتیجه‌ای روی میز شما قابل تکرار و مطمئن باشد.
+                  </p>
+                </div>
+                <div class="fd-testimonial-stack">
+                  @for (t of testimonials; track t.id) {
+                    <blockquote class="fd-testimonial">
+                      <p>«{{ t.quote }}»</p>
+                      <footer>
+                        <strong>{{ t.name }}</strong>
+                        <span aria-hidden="true">·</span>
+                        <span>{{ t.role }}، {{ t.organization }}</span>
+                      </footer>
+                    </blockquote>
+                  }
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Educational Journal -->
+          <section id="journal" class="fd-section">
+            <div class="fd-container">
+              <div class="fd-section-head">
+                <div>
+                  <span class="fd-kicker">مجله آموزشی</span>
+                  <h2>یادداشت‌های کاربردی قنادی و نان</h2>
+                </div>
+              </div>
+              <div class="fd-journal-grid">
+                @for (article of articles; track article.id) {
+                  <article class="fd-journal-card">
+                    <div class="fd-meta-line">
+                      <span>{{ article.category }}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{{ article.readTime }}</span>
+                    </div>
+                    <h3>{{ article.title }}</h3>
+                    <p>{{ article.excerpt }}</p>
+                    <span class="fd-journal-date tabular">{{ article.date }}</span>
+                  </article>
+                }
+              </div>
+            </div>
+          </section>
+
+          <!-- Contact & Published Pages -->
+          <section id="contact" class="fd-section fd-section-alt">
+            <div class="fd-container fd-contact-grid">
+              <div>
+                <span class="fd-kicker">ارتباط با فندق</span>
+                <h2>سؤالی درباره انتخاب دوره یا مواد اولیه دارید؟</h2>
+                <p class="fd-muted-text">
+                  تیم مشاوره کارگاه و فروشگاه همه‌روزه از ساعت ۹ تا ۱۸ آماده راهنمایی برای انتخاب ابزار، آرد مناسب یا مسیر آموزشی است.
+                </p>
+                <div class="fd-contact-meta tabular">
+                  <span>تلفن کارگاه: ۰۲۱-۲۲۳۴۵۶۷۸</span>
+                  <span aria-hidden="true">·</span>
+                  <span dir="ltr">hello&#64;fandogh.ir</span>
+                </div>
+              </div>
+              <div class="fd-contact-pages">
+                <span class="fd-kicker">صفحه‌های اطلاع‌رسانی</span>
+                @for (p of pages(); track p['slug']) {
+                  <a class="fd-page-link-row" [routerLink]="['/site', slug(), p['slug']]">
+                    <span>{{ p['title'] }}</span>
+                    <app-icon name="arrowLeft"/>
+                  </a>
+                } @empty {
+                  <a class="fd-page-link-row" [routerLink]="['/site', slug(), 'courses']">
+                    <span>برنامه و تقویم دوره‌های آکادمی</span>
+                    <app-icon name="arrowLeft"/>
+                  </a>
+                  <a class="fd-page-link-row" [routerLink]="['/site', slug(), 'shop']">
+                    <span>راهنمای خرید و ارسال فروشگاه</span>
+                    <app-icon name="arrowLeft"/>
+                  </a>
+                  <a class="fd-page-link-row" routerLink="/login" [queryParams]="{ returnUrl: '/account' }">
+                    <span>ورود به حساب کاربری و پیگیری سفارش</span>
+                    <app-icon name="arrowLeft"/>
+                  </a>
+                }
+              </div>
+            </div>
+          </section>
+        </main>
+      }
+
+      <app-portal-footer [slug]="slug()" [brandName]="brandName()"/>
+    </div>
   `
 })
 export class SiteComponent {
-  slug = input.required<string>();
-  page = input<string>();
-  private api = inject(PlatformApi);
-  private themes = inject(ThemeService);
-  private title = inject(Title);
-  private meta = inject(Meta);
-  pages = signal<Row[]>([]);
-  featuredProducts = signal<PublicProduct[]>([]);
-  featuredCourses = signal<PublicCourse[]>([]);
-  site = signal<Row | null>(null);
-  pageData = signal<Row | null>(null);
-  error = signal('');
+  readonly slug = input.required<string>();
+  readonly page = input<string>();
+
+  private readonly api = inject(PlatformApi);
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
+  private readonly theme = inject(ThemeService);
+  readonly cart = inject(CartService);
+  private readonly toast = inject(ToastService);
+
+  readonly heroImage = HERO_IMAGE;
+  readonly academyImage = ACADEMY_WORKSHOP_IMAGE;
+  readonly featuredProducts = FANDOGH_PRODUCTS.slice(0, 4);
+  readonly featuredCourses = FANDOGH_COURSES.slice(0, 3);
+  readonly articles = EDITORIAL_ARTICLES;
+  readonly testimonials = TESTIMONIALS;
+
+  readonly pages = signal<Row[]>([]);
+  readonly site = signal<Row | null>(null);
+  readonly pageData = signal<Row | null>(null);
   private request = 0;
-  content() { return String(this.pageData()?.['contentMarkdown'] ?? ''); }
+
+  brandName(): string {
+    return String(this.site()?.['displayName'] ?? 'فندق');
+  }
+
+  content(): string {
+    return String(this.pageData()?.['contentMarkdown'] ?? '');
+  }
+
+  money(value: number): string {
+    return value.toLocaleString('fa-IR');
+  }
+
+  addToCart(product: FandoghProduct): void {
+    this.cart.add({
+      id: product.id,
+      name: product.name,
+      category: product.category,
+      price: product.price,
+      oldPrice: product.oldPrice,
+      image: product.image,
+      variant: product.variants[0],
+      unitLabel: 'عدد'
+    });
+    this.toast.show(`${product.name} به سبد خرید اضافه شد.`);
+  }
+
+  toggleWishlist(event: Event, product: FandoghProduct): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const added = this.cart.toggleWishlist(product.id);
+    this.toast.show(
+      added ? `${product.name} به علاقه‌مندی‌ها اضافه شد.` : `${product.name} از علاقه‌مندی‌ها حذف شد.`,
+      'info'
+    );
+  }
+
+  onImgError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    img.style.opacity = '0';
+  }
+
   constructor() {
     effect(() => {
-      const slug = this.slug(), page = this.page();
+      const slug = this.slug();
+      const page = this.page();
       untracked(() => {
+        this.theme.setScope(slug);
         const request = ++this.request;
-        this.pages.set([]); this.pageData.set(null); this.site.set(null); this.error.set('');
-        this.api.publicSite(slug).subscribe({ next: r => { if (request === this.request) { this.site.set(r); this.themes.applyPublic(r['themeJson'], r['primaryColor'], r['accentColor']); this.title.setTitle(`${r['displayName'] ?? 'وب‌سایت'} | آموزش و فروشگاه`); this.meta.updateTag({name:'description', content:`دوره‌ها، فروشگاه و تجربهٔ ${r['displayName'] ?? 'ما'} را ببینید.`}); } }, error: e => { if (request === this.request) this.error.set(errorMessage(e)); } });
-        this.api.publicPages(slug).subscribe({ next: r => { if (request === this.request) this.pages.set(r); }, error: () => {} });
-        if (!page) {
-          this.api.publicProducts(slug).subscribe({next:r=>{if(request===this.request)this.featuredProducts.set(r.slice(0,3));},error:()=>{}});
-          this.api.publicCourses(slug).subscribe({next:r=>{if(request===this.request)this.featuredCourses.set(r.slice(0,3));},error:()=>{}});
+        this.pages.set([]);
+        this.pageData.set(null);
+        this.site.set(null);
+
+        this.api.publicSite(slug).subscribe({
+          next: r => {
+            if (request !== this.request) return;
+            this.site.set(r);
+            this.theme.syncFromBranding(r);
+            const name = String(r['displayName'] ?? 'فندق');
+            this.title.setTitle(`${name} | آکادمی و فروشگاه شیرینی‌پزی`);
+            this.meta.updateTag({
+              name: 'description',
+              content: `دوره‌های آموزشی و فروشگاه تخصصی مواد اولیه و ابزار قنادی ${name}.`
+            });
+          },
+          error: () => {
+            if (request !== this.request) return;
+            this.title.setTitle('فندق | آکادمی و فروشگاه شیرینی‌پزی');
+          }
+        });
+
+        this.api.publicPages(slug).subscribe({
+          next: r => {
+            if (request === this.request) this.pages.set(r);
+          },
+          error: () => {}
+        });
+
+        if (page) {
+          this.api.publicPage(slug, page).subscribe({
+            next: r => {
+              if (request !== this.request) return;
+              this.pageData.set(r);
+              this.title.setTitle(`${r['seoTitle'] || r['title']} | ${this.brandName()}`);
+              if (r['seoDescription']) {
+                this.meta.updateTag({ name: 'description', content: String(r['seoDescription']) });
+              }
+            },
+            error: () => {}
+          });
         }
-        if (page) this.api.publicPage(slug, page).subscribe({ next: r => { if (request === this.request) { this.pageData.set(r); this.title.setTitle(`${r['seoTitle'] || r['title']} | ${this.site()?.['displayName'] ?? 'وب‌سایت'}`); if (r['seoDescription']) this.meta.updateTag({name:'description', content:String(r['seoDescription'])}); } }, error: e => { if (request === this.request) this.error.set(errorMessage(e)); } });
       });
     });
   }
-  productArt(id: string) { return [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 8; }
-  money(value: number) { return Number(value || 0).toLocaleString('fa-IR'); }
-  currency(value: string) { return value === 'IRR' ? 'ریال' : value === 'IRT' ? 'تومان' : value; }
-  date(value: string) { return new Date(`${value}T12:00:00`).toLocaleDateString('fa-IR'); }
 }

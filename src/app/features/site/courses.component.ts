@@ -1,91 +1,333 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { RouterLink } from '@angular/router';
-import { PlatformApi, PublicCourse } from '../../core/api';
-import { ThemeService } from '../../core/theme';
-
-type CourseCard = PublicCourse & { art: string };
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { PlatformApi } from '../../core/api';
+import { ThemeService } from '../../core/theme.service';
+import { COURSE_CATEGORIES, FANDOGH_COURSES, FandoghCourse } from '../../core/fandogh-catalog';
+import { PortalHeaderComponent } from '../../shared/ui/portal-header.component';
+import { PortalFooterComponent } from '../../shared/ui/portal-footer.component';
+import { IconComponent } from '../../shared/ui/icon.component';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, PortalHeaderComponent, PortalFooterComponent, IconComponent],
   template: `
-    <main class="public-portal catalog-page courses-page" dir="rtl">
-      <header class="portal-nav">
-        <a class="portal-brand" [routerLink]="['/site', slug()]"><span class="portal-mark">W</span><span>{{ siteName() || 'فندق' }}<small>آکادمی یادگیری</small></span></a>
-        <nav aria-label="منوی سایت"><a [routerLink]="['/site', slug()]">خانه</a><a class="nav-current" [routerLink]="['/site', slug(), 'courses']">دوره‌ها</a><a [routerLink]="['/site', slug(), 'shop']">فروشگاه</a><a [routerLink]="['/site', slug()]" fragment="about">درباره ما</a><a [routerLink]="['/site', slug()]" fragment="contact">تماس با ما</a></nav>
-        <a class="portal-login" routerLink="/login" [queryParams]="{returnUrl:'/account'}">حساب من <span>↗</span></a>
-      </header>
-      <section class="catalog-hero courses-catalog-hero"><div class="catalog-hero-text"><span class="portal-kicker">آکادمی {{ siteName() || 'فندق' }}</span><h1>یادگیری با معنا،<br><em>پیشرفت با اطمینان.</em></h1><p>برای مهارت‌هایی که در کار و زندگی به آن‌ها تکیه می‌کنی.</p><div class="catalog-breadcrumb"><a [routerLink]="['/site', slug()]">خانه</a><span>›</span> دوره‌ها</div></div><div class="courses-hero-art" aria-hidden="true"><div class="course-book book-a"></div><div class="course-book book-b"></div><div class="course-note"><span>FIELD NOTES</span><b>Learn<br>with care.</b><i>ACADEMY</i></div><span class="course-orbit">✳</span></div></section>
-      <section class="catalog-layout course-layout">
-        <aside class="catalog-sidebar"><div class="sidebar-title"><span>سطح دوره</span><span>{{ courses().length.toLocaleString('fa-IR') }}</span></div>
-          <button class="category-option" [class.active]="level() === 'همه'" (click)="level.set('همه')"><span>همهٔ دوره‌ها</span><small>{{ courses().length.toLocaleString('fa-IR') }}</small></button>
-          @for (item of levels(); track item.name) { <button class="category-option" [class.active]="level() === item.name" (click)="level.set(item.name)"><span>{{ item.name }}</span><small>{{ item.count.toLocaleString('fa-IR') }}</small></button> }
-        </aside>
-        <div class="catalog-results"><div class="catalog-toolbar"><div><span class="portal-kicker">مسیر رشد تو</span><h2>{{ level() === 'همه' ? 'دوره‌های آکادمی' : level() }}</h2></div><div class="catalog-tools"><label class="catalog-search"><span>⌕</span><input aria-label="جست‌وجوی دوره‌ها" placeholder="نام دوره یا مدرس" [value]="query()" (input)="query.set($any($event.target).value)"></label><label class="sort-select"><span>مرتب‌سازی</span><select [value]="sort()" (change)="sort.set($any($event.target).value)"><option value="title">عنوان دوره</option><option value="low">کمترین شهریه</option><option value="high">بیشترین شهریه</option></select></label></div></div>
-          <div class="catalog-count">{{ filtered().length.toLocaleString('fa-IR') }} دوره <span>·</span> اطلاعات از آکادمی</div>
-          @if (error()) { <div class="catalog-alert" role="alert">{{ error() }}</div> }
-          @if (loading()) { <div class="catalog-loading" role="status">در حال دریافت دوره‌ها…</div> }
-          <div class="course-grid">@for (course of filtered(); track course.id) { <article class="course-card">
-            <button class="course-card-art {{ course.art }}" (click)="selected.set(course)" [attr.aria-label]="'جزئیات ' + course.title"><span class="course-card-index">{{ course.id.slice(0, 6) }}</span><span class="course-card-stamp">{{ course.level }}</span><span class="course-cover-title">{{ course.title }}</span><span class="course-cover-foot">{{ siteName() || 'FANDOQ' }} ACADEMY <b>✳</b></span></button>
-            <div class="course-card-body"><div class="course-meta"><span>{{ course.level }}</span><span>{{ course.classId ? 'ثبت‌نام کلاس باز است' : 'کلاس فعالی ندارد' }}</span></div><button class="course-title" (click)="selected.set(course)">{{ course.title }}</button><p class="course-instructor">{{ course.instructorName ? 'مدرس: ' + course.instructorName : 'مدرس در حال معرفی' }}</p><p class="course-summary">{{ summary(course.syllabus) }}</p><div class="course-facts">@if (course.startsOn) { <span>شروع {{ date(course.startsOn) }}</span> } @if (course.availableSeats !== null) { <span>{{ course.availableSeats.toLocaleString('fa-IR') }} ظرفیت باقی‌مانده</span> }</div><div class="course-card-bottom"><strong>{{ money(course.tuition) }} <small>{{ currency(course.currency) }}</small></strong><button class="course-enroll" (click)="selected.set(course)">جزئیات دوره <span>←</span></button></div></div>
-          </article> } @empty { @if (!loading()) { <div class="catalog-empty"><span>⌕</span><h3>{{ courses().length ? 'دوره‌ای پیدا نشد' : 'دوره‌ای برای نمایش منتشر نشده' }}</h3><p>{{ courses().length ? 'عبارت جست‌وجو یا سطح دوره را تغییر بده.' : 'وقتی دوره‌ای به آکادمی اضافه شود، اینجا می‌بینی.' }}</p>@if (courses().length) { <button class="catalog-reset" (click)="query.set('');level.set('همه')">پاک‌کردن فیلترها</button> }</div> } }</div>
-          <section class="academy-note"><span class="academy-note-icon">✳</span><div><span class="portal-kicker">یادگیری، یک مسیر شخصی</span><h3>مسیر یادگیری‌ات را ادامه بده</h3><p>برای دیدن کلاس‌ها و پیشرفت آموزشی وارد حساب کاربری شو.</p></div><a class="portal-primary" routerLink="/login" [queryParams]="{returnUrl:'/workspace/academy'}">ورود به آکادمی <span>←</span></a></section>
+    <div class="fd-page fd-academy-page" dir="rtl">
+      <app-portal-header [slug]="slug()" [brandName]="siteName() || 'فندق'" active="courses"/>
+
+      <main class="fd-container fd-catalog-shell">
+        <header class="fd-catalog-head fd-academy-head">
+          <div>
+            <span class="fd-kicker">آکادمی {{ siteName() || 'فندق' }}</span>
+            <h1>دوره‌های تخصصی شیرینی‌پزی و نان‌های تخمیری</h1>
+            <p class="fd-muted-text">
+              آموزش ساختاریافته و تمرین‌محور در کارگاه‌های حضوری، دوره‌های آنلاین و مسیرهای ترکیبی.
+            </p>
+          </div>
+          <div class="fd-catalog-meta-stats tabular">
+            <span>{{ filtered().length.toLocaleString('fa-IR') }} دوره</span>
+            <span aria-hidden="true">·</span>
+            <span>پشتیبانی مستقیم مدرس</span>
+          </div>
+        </header>
+
+        <div class="fd-toolbar">
+          <div class="fd-category-tabs" role="tablist" aria-label="رشته‌های آموزشی">
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="category() === 'همه'"
+              [class.is-active]="category() === 'همه'"
+              (click)="category.set('همه')">
+              همه رشته‌ها
+            </button>
+            @for (cat of categories; track cat) {
+              <button
+                type="button"
+                role="tab"
+                [attr.aria-selected]="category() === cat"
+                [class.is-active]="category() === cat"
+                (click)="category.set(cat)">
+                {{ cat }}
+              </button>
+            }
+          </div>
+
+          <div class="fd-toolbar-controls">
+            <label class="fd-search-field">
+              <app-icon name="search"/>
+              <input
+                type="search"
+                aria-label="جست‌وجو در دوره‌ها"
+                placeholder="عنوان دوره یا مدرس…"
+                [value]="query()"
+                (input)="query.set($any($event.target).value)">
+            </label>
+
+            <label class="fd-select-field">
+              <span class="sr-only">مرتب‌سازی</span>
+              <select [value]="sort()" (change)="sort.set($any($event.target).value)">
+                <option value="featured">پیشنهاد آکادمی</option>
+                <option value="low">کمترین شهریه</option>
+                <option value="high">بیشترین شهریه</option>
+                <option value="rating">بالاترین امتیاز</option>
+              </select>
+            </label>
+          </div>
         </div>
-      </section>
-      <footer class="portal-footer"><a class="portal-brand" [routerLink]="['/site', slug()]"><span class="portal-mark">W</span><span>{{ siteName() || 'فندق' }}<small>آکادمی یادگیری</small></span></a><span>یادگیریِ خوب، یک قدم در هر روز.</span><a [routerLink]="['/site', slug()]">بازگشت به خانه ↗</a></footer>
-      @if (selected(); as course) { <div class="product-modal-back" (click)="selected.set(null)"><section class="product-modal course-modal" role="dialog" aria-modal="true" [attr.aria-label]="course.title" (click)="$event.stopPropagation()"><button class="product-modal-close" aria-label="بستن" (click)="selected.set(null)">×</button><div class="course-modal-cover course-card-art {{ course.art }}"><span class="course-cover-title">{{ course.title }}</span></div><div class="product-modal-info"><span class="portal-kicker">{{ course.level }}</span><h2>{{ course.title }}</h2><p>{{ course.syllabus || 'توضیحات تکمیلی این دوره هنوز ثبت نشده است.' }}</p><div class="course-modal-facts"><span>{{ course.instructorName || 'مدرس در حال معرفی' }}</span>@if (course.startsOn) { <span>شروع دوره: {{ date(course.startsOn) }}</span> }@if (course.availableSeats !== null) { <span>{{ course.availableSeats.toLocaleString('fa-IR') }} ظرفیت باقی‌مانده</span> }<span>{{ course.classId ? 'کلاس در حال ثبت‌نام' : 'هنوز کلاس فعالی تعریف نشده' }}</span></div><strong class="modal-price">{{ money(course.tuition) }} <small>{{ currency(course.currency) }}</small></strong><a class="portal-primary" routerLink="/login" [queryParams]="{returnUrl:'/workspace/academy'}">ورود برای پیگیری <span>←</span></a></div></section></div> }
-    </main>
+
+        <!-- Secondary filter bar for level & format -->
+        <div class="fd-secondary-filters">
+          <div class="fd-filter-inline">
+            <span class="fd-filter-inline-label">سطح:</span>
+            <button type="button" [class.is-active]="level() === 'همه'" (click)="level.set('همه')">همه</button>
+            @for (lv of levels; track lv) {
+              <button type="button" [class.is-active]="level() === lv" (click)="level.set(lv)">{{ lv }}</button>
+            }
+          </div>
+
+          <div class="fd-filter-inline">
+            <span class="fd-filter-inline-label">شیوه برگزاری:</span>
+            <button type="button" [class.is-active]="format() === 'همه'" (click)="format.set('همه')">همه</button>
+            @for (fmt of formats; track fmt) {
+              <button type="button" [class.is-active]="format() === fmt" (click)="format.set(fmt)">{{ fmt }}</button>
+            }
+          </div>
+        </div>
+
+        <section class="fd-course-grid" aria-label="فهرست دوره‌ها">
+          @for (course of filtered(); track course.id) {
+            <article class="fd-course-card">
+              <div
+                class="fd-course-cover"
+                [attr.data-tone]="course.coverTone"
+                role="button"
+                tabindex="0"
+                (click)="selected.set(course)"
+                (keydown.enter)="selected.set(course)">
+                @if (course.image) {
+                  <img [src]="course.image" [alt]="course.title" referrerPolicy="no-referrer">
+                  <div class="fd-cover-scrim"></div>
+                }
+                <div class="fd-cover-overlay">
+                  <span class="fd-cover-code tabular">{{ course.code }} · {{ course.format }}</span>
+                  <h3>{{ course.title }}</h3>
+                </div>
+              </div>
+
+              <div class="fd-course-body">
+                <div class="fd-meta-line">
+                  <span>{{ course.category }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ course.level }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span class="tabular">امتیاز {{ course.rating }}</span>
+                </div>
+
+                <p class="fd-course-instructor">مدرس: <strong>{{ course.instructor }}</strong></p>
+                <p class="fd-course-summary">{{ course.summary }}</p>
+
+                <div class="fd-course-facts tabular">
+                  <span><app-icon name="clock"/> {{ course.hours.toLocaleString('fa-IR') }} ساعت</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ course.lessons.toLocaleString('fa-IR') }} جلسه</span>
+                  <span aria-hidden="true">·</span>
+                  <span>شروع: {{ course.nextCohort }}</span>
+                </div>
+
+                <div class="fd-product-foot">
+                  <div class="fd-price-stack tabular">
+                    @if (course.oldPrice) {
+                      <del>{{ money(course.oldPrice) }}</del>
+                    }
+                    <strong>{{ money(course.price) }} <small>تومان</small></strong>
+                  </div>
+                  <button type="button" class="fd-quick-add" (click)="selected.set(course)">
+                    سرفصل و ثبت‌نام
+                  </button>
+                </div>
+              </div>
+            </article>
+          } @empty {
+            <div class="fd-empty-box">
+              <app-icon name="book"/>
+              <h3>دوره‌ای با این شرایط پیدا نشد</h3>
+              <p>فیلتر سطح، شیوه برگزاری یا عبارت جست‌وجو را تغییر دهید.</p>
+              <button type="button" class="fd-btn fd-btn-secondary" (click)="reset()">
+                نمایش همه دوره‌ها
+              </button>
+            </div>
+          }
+        </section>
+
+        <!-- Student portal note -->
+        <section class="fd-student-band">
+          <div>
+            <span class="fd-kicker">پنل یادگیری هنرجویان</span>
+            <h2>پیشرفت و تکلیف‌های خود را در اتاق درس دنبال کنید</h2>
+            <p class="fd-muted-text">
+              پس از ثبت‌نام، تمامی ویدئوها، جزوه‌های درصدبندی و ارتباط مستقیم با مدرس در حساب کاربری در دسترس است.
+            </p>
+          </div>
+          <a class="fd-btn fd-btn-primary" routerLink="/login" [queryParams]="{ returnUrl: '/workspace/academy' }">
+            ورود به آکادمی من
+            <app-icon name="arrowLeft"/>
+          </a>
+        </section>
+      </main>
+
+      <!-- Course Detail Modal -->
+      @if (selected(); as course) {
+        <div class="fd-modal-scrim" (click)="selected.set(null)">
+          <article class="fd-detail-modal" role="dialog" aria-modal="true" [attr.aria-label]="course.title" (click)="$event.stopPropagation()">
+            <button type="button" class="fd-modal-close" aria-label="بستن جزئیات دوره" (click)="selected.set(null)">
+              <app-icon name="close"/>
+            </button>
+
+            <div class="fd-detail-media fd-course-modal-cover" [attr.data-tone]="course.coverTone">
+              @if (course.image) {
+                <img [src]="course.image" [alt]="course.title" referrerPolicy="no-referrer">
+                <div class="fd-cover-scrim"></div>
+              }
+              <div class="fd-cover-overlay">
+                <span class="fd-cover-code tabular">{{ course.code }} · {{ course.format }}</span>
+                <h3>{{ course.title }}</h3>
+              </div>
+            </div>
+
+            <div class="fd-detail-content">
+              <div class="fd-meta-line">
+                <span>{{ course.category }}</span>
+                <span aria-hidden="true">·</span>
+                <span>{{ course.level }}</span>
+                <span aria-hidden="true">·</span>
+                <span class="tabular">{{ course.students.toLocaleString('fa-IR') }} هنرجو</span>
+              </div>
+
+              <h2>{{ course.title }}</h2>
+              <p class="fd-detail-desc">{{ course.summary }}</p>
+
+              <div class="fd-instructor-box">
+                <strong>{{ course.instructor }}</strong>
+                <span>{{ course.instructorRole }}</span>
+              </div>
+
+              <div class="fd-spec-list">
+                <h3>سرفصل‌های کلیدی دوره</h3>
+                <ul class="fd-syllabus-list">
+                  @for (topic of course.syllabus; track topic; let i = $index) {
+                    <li>
+                      <span class="tabular">۰{{ (i + 1).toLocaleString('fa-IR') }}</span>
+                      <span>{{ topic }}</span>
+                    </li>
+                  }
+                </ul>
+              </div>
+
+              <div class="fd-detail-price tabular">
+                @if (course.oldPrice) {
+                  <del>{{ money(course.oldPrice) }} تومان</del>
+                }
+                <strong>{{ money(course.price) }} <small>تومان</small></strong>
+              </div>
+
+              <div class="fd-purchase-row">
+                <a class="fd-btn fd-btn-primary fd-buy-cta" routerLink="/login" [queryParams]="{ returnUrl: '/workspace/academy' }">
+                  ورود و ثبت‌نام در دوره
+                  <app-icon name="arrowLeft"/>
+                </a>
+              </div>
+            </div>
+          </article>
+        </div>
+      }
+
+      <app-portal-footer [slug]="slug()" [brandName]="siteName() || 'فندق'"/>
+    </div>
   `
 })
 export class CoursesComponent {
-  slug = input.required<string>();
-  private api = inject(PlatformApi);
-  private title = inject(Title);
-  private meta = inject(Meta);
-  private themes = inject(ThemeService);
-  siteName = signal('');
-  level = signal('همه');
-  query = signal('');
-  sort = signal('title');
-  selected = signal<CourseCard | null>(null);
-  courses = signal<CourseCard[]>([]);
-  loading = signal(false);
-  error = signal('');
-  levels = computed(() => {
-    const counts = new Map<string, number>();
-    for (const course of this.courses()) counts.set(course.level || 'سطح تعیین نشده', (counts.get(course.level || 'سطح تعیین نشده') ?? 0) + 1);
-    return [...counts].sort(([a],[b]) => a.localeCompare(b, 'fa')).map(([name,count]) => ({name,count}));
-  });
-  filtered = computed(() => {
-    const text = this.query().trim().toLocaleLowerCase('fa');
-    let rows = this.courses().filter(course => (this.level() === 'همه' || course.level === this.level()) && (!text || `${course.title} ${course.level} ${course.instructorName ?? ''} ${course.syllabus}`.toLocaleLowerCase('fa').includes(text)));
-    if (this.sort() === 'low') rows = [...rows].sort((a,b) => a.tuition-b.tuition);
-    if (this.sort() === 'high') rows = [...rows].sort((a,b) => b.tuition-a.tuition);
-    if (this.sort() === 'title') rows = [...rows].sort((a,b) => a.title.localeCompare(b.title, 'fa'));
+  readonly slug = input.required<string>();
+  private readonly api = inject(PlatformApi);
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
+  private readonly route = inject(ActivatedRoute);
+  private readonly theme = inject(ThemeService);
+
+  readonly siteName = signal('');
+  readonly categories = COURSE_CATEGORIES;
+  readonly levels = ['مقدماتی', 'متوسط', 'پیشرفته'] as const;
+  readonly formats = ['آنلاین', 'حضوری', 'ترکیبی'] as const;
+  readonly courses = FANDOGH_COURSES;
+
+  readonly category = signal('همه');
+  readonly level = signal('همه');
+  readonly format = signal('همه');
+  readonly query = signal('');
+  readonly sort = signal('featured');
+  readonly selected = signal<FandoghCourse | null>(null);
+
+  readonly filtered = computed(() => {
+    const q = this.query().trim().toLocaleLowerCase('fa');
+    let rows = this.courses.filter(c =>
+      (this.category() === 'همه' || c.category === this.category()) &&
+      (this.level() === 'همه' || c.level === this.level()) &&
+      (this.format() === 'همه' || c.format === this.format()) &&
+      (!q || `${c.title} ${c.category} ${c.instructor} ${c.summary}`.toLocaleLowerCase('fa').includes(q))
+    );
+    if (this.sort() === 'low') rows = [...rows].sort((a, b) => a.price - b.price);
+    if (this.sort() === 'high') rows = [...rows].sort((a, b) => b.price - a.price);
+    if (this.sort() === 'rating') rows = [...rows].sort((a, b) => this.ratingNum(b.rating) - this.ratingNum(a.rating));
     return rows;
   });
+
   constructor() {
     effect(() => {
       const slug = this.slug();
       untracked(() => {
-        this.loading.set(true);
-        this.error.set('');
-        this.api.publicSite(slug).subscribe({next: site => {
-          const name = String(site['displayName'] ?? 'فندق');
-          this.siteName.set(name);
-          this.themes.applyPublic(site['themeJson'], site['primaryColor'], site['accentColor']);
-          this.title.setTitle(`${name} | دوره‌ها`);
-          this.meta.updateTag({name:'description', content:`دوره‌های آموزشی آکادمی ${name} را ببینید و مسیر یادگیری خود را انتخاب کنید.`});
-        }});
-        this.api.publicCourses(slug).subscribe({
-          next: rows => { this.courses.set(rows.map((course,index) => ({...course, art:['cover-product','cover-ux','cover-content','cover-thinking','cover-data','cover-brand','cover-lead','cover-focus','cover-ai'][index % 9]}))); this.loading.set(false); },
-          error: () => { this.courses.set([]); this.error.set('فهرست دوره‌ها در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.'); this.loading.set(false); }
+        this.theme.setScope(slug);
+        const qp = this.route.snapshot.queryParamMap;
+        const initialQ = qp.get('q');
+        const initialCourse = qp.get('course');
+        if (initialQ) this.query.set(initialQ);
+        if (initialCourse) {
+          const found = this.courses.find(c => c.id === initialCourse);
+          if (found) this.selected.set(found);
+        }
+
+        this.api.publicSite(slug).subscribe({
+          next: site => {
+            const name = String(site['displayName'] ?? 'فندق');
+            this.siteName.set(name);
+            this.theme.syncFromBranding(site);
+            this.title.setTitle(`${name} | آکادمی و دوره‌ها`);
+            this.meta.updateTag({
+              name: 'description',
+              content: `دوره‌های تخصصی آموزش شیرینی‌پزی و نان‌های تخمیری در آکادمی ${name}.`
+            });
+          },
+          error: () => {
+            this.title.setTitle('فندق | آکادمی و دوره‌ها');
+          }
         });
       });
     });
   }
-  money(value: number) { return Number(value || 0).toLocaleString('fa-IR'); }
-  currency(value: string) { return value === 'IRR' ? 'ریال' : value === 'IRT' ? 'تومان' : value; }
-  summary(value: string) { return String(value || 'توضیحات این دوره هنوز ثبت نشده است.').slice(0, 145); }
-  date(value: string) { return new Date(`${value}T12:00:00`).toLocaleDateString('fa-IR'); }
+
+  money(value: number): string {
+    return value.toLocaleString('fa-IR');
+  }
+
+  reset(): void {
+    this.category.set('همه');
+    this.level.set('همه');
+    this.format.set('همه');
+    this.query.set('');
+    this.sort.set('featured');
+  }
+
+  private ratingNum(value: string): number {
+    return Number(
+      value.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace('٫', '.')
+    );
+  }
 }

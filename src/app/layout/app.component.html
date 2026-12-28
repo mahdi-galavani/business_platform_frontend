@@ -1,82 +1,126 @@
-@if (url().startsWith('/login')) {
-    <router-outlet/>
+@if (isLoginRoute() || isPublicRoute()) {
+  <router-outlet/>
 } @else {
-    <div class="app-frame">
-        @if (drawer()) {
-            <button class="scrim" aria-label="بستن منو" (click)="drawer.set(false)"></button>
+  <div class="app-frame" [class]="dashboardClass()">
+    @if (drawer()) {
+      <button type="button" class="scrim" aria-label="بستن منو" (click)="drawer.set(false)"></button>
+    }
+    <aside class="sidebar" [class.open]="drawer()">
+      <a class="brand" routerLink="/admin" (click)="drawer.set(false)">
+        <span class="brand-mark" aria-hidden="true">ف</span>
+        <span>
+          <strong>فندق</strong>
+          <small>میزکار مدیریت</small>
+        </span>
+      </a>
+      <nav aria-label="ناوبری داشبورد">
+        @for (group of groups; track group.label) {
+          <div class="nav-group">
+            <div class="nav-label">{{ group.label }}</div>
+            @for (item of group.items; track item.key) {
+              <a
+                class="nav-item"
+                [class.active]="active(item.key)"
+                [attr.aria-current]="active(item.key) ? 'page' : null"
+                [routerLink]="linkFor(item.key)"
+                (click)="drawer.set(false)">
+                <app-icon [name]="item.icon"/>
+                <span>{{ item.label }}</span>
+              </a>
+            }
+          </div>
         }
-        <aside class="sidebar" [class.open]="drawer()">
-            <a class="brand" routerLink="/admin" (click)="drawer.set(false)">
-                <span class="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path
-                        d="M4 9 13 5l7 13-7 4zM15 25l7-4 5 9 9-17 4 2-11 20-8 1z" fill="currentColor"/></svg></span>
-                <span><strong>WEECAN</strong><small>میزکار کسب‌وکار</small></span>
-            </a>
-            <nav aria-label="ناوبری اصلی">
-                @for (group of groups; track group.label) {
-                    <div class="nav-group">
-                        <div class="nav-label">{{ group.label }}</div>
-                        @for (item of group.items; track item.key) {
-                            <a class="nav-item" [class.active]="active(item.key)"
-                               [attr.aria-current]="active(item.key) ? 'page' : null"
-                               [routerLink]="linkFor(item.key)" (click)="drawer.set(false)">
-                                <app-icon [name]="item.icon"/>
-                                <span>{{ item.label }}</span>
-                            </a>
-                        }
-                    </div>
-                }
-            </nav>
-            <div class="sidebar-foot"><span class="foot-mark">W</span><span>پلتفرم مدیریت یکپارچه<small>نسخه ۱.۰</small></span>
-            </div>
-        </aside>
-        <div class="main-column">
-            <header class="topbar">
-                <div class="top-title">
-                    <button class="icon-btn mobile-menu" aria-label="باز کردن منو" (click)="drawer.set(true)">
-                        <app-icon name="menu"/>
-                    </button>
-                    <span class="crumb">میزکار</span>
-                    <app-icon class="crumb-arrow" name="chevron"/>
-                    <strong>{{ title() }}</strong>
-                </div>
-                <div class="top-actions">
-                    <button class="search-trigger" (click)="searchOpen.set(true)">
-                        <app-icon name="search"/>
-                        <span>جست‌وجوی بخش‌ها</span></button>
-                    <span class="date-chip"><app-icon name="calendar"/>
-                        {{ date }}</span>
-                    <button class="date-chip logout-button" (click)="auth.logout()">خروج</button>
-                </div>
-            </header>
-            <main class="content">
-                <router-outlet/>
-            </main>
-            <footer class="page-footer">WEECAN <span>میزکار مدیریت کسب‌وکار</span></footer>
+        <div class="nav-group">
+          <div class="nav-label">طراحی و وب‌سایت</div>
+          <a
+            class="nav-item"
+            [class.active]="cleanPath() === '/settings/themes'"
+            routerLink="/settings/themes"
+            (click)="drawer.set(false)">
+            <app-icon name="palette"/>
+            <span>ظاهر و تم‌ها</span>
+          </a>
+          <a class="nav-item" routerLink="/" (click)="drawer.set(false)">
+            <app-icon name="external"/>
+            <span>مشاهده وب‌سایت</span>
+          </a>
         </div>
+      </nav>
+      <div class="sidebar-foot">
+        <span class="foot-mark" aria-hidden="true">ف</span>
+        <span>
+          پلتفرم فندق
+          <small>آکادمی و فروشگاه</small>
+        </span>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="top-title">
+          <button type="button" class="icon-btn mobile-menu" aria-label="باز کردن منو" (click)="drawer.set(true)">
+            <app-icon name="menu"/>
+          </button>
+          <span class="crumb">میزکار</span>
+          <app-icon class="crumb-arrow" name="chevron"/>
+          <strong>{{ title() }}</strong>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="search-trigger" (click)="searchOpen.set(true)">
+            <app-icon name="search"/>
+            <span>جست‌وجوی بخش‌ها</span>
+          </button>
+          <span class="date-chip tabular">
+            <app-icon name="calendar"/>
+            {{ date }}
+          </span>
+          <button type="button" class="quiet-btn logout-button" (click)="auth.logout()">
+            <app-icon name="logout"/>
+            <span>خروج</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <router-outlet/>
+      </main>
+
+      <footer class="page-footer">
+        <span>پلتفرم فندق · آکادمی، فروشگاه و مدیریت یکپارچه</span>
+        <a routerLink="/settings/themes">مدیریت تم و ظاهر</a>
+      </footer>
     </div>
+  </div>
 }
+
 @if (searchOpen()) {
-    <div class="modal-back" (click)="searchOpen.set(false)">
-        <section class="dialog search-dialog" role="dialog" aria-modal="true" aria-label="جست‌وجوی بخش‌ها"
-                 (click)="$event.stopPropagation()">
-            <div class="dialog-head"><h2>جست‌وجوی بخش‌ها</h2>
-                <button class="icon-btn" aria-label="بستن" (click)="searchOpen.set(false)">
-                    <app-icon name="close"/>
-                </button>
-            </div>
-            <input placeholder="نام بخش را بنویسید" [value]="query()" (input)="query.set($any($event.target).value)"
-                   autofocus>
-            <div class="search-results">
-                @for (item of matches(); track item.key) {
-                    <button class="result-item" (click)="navigate(item.key)">
-                        <app-icon [name]="item.icon"/>
-                        {{ item.label }}
-                        <app-icon name="chevron"/>
-                    </button>
-                } @empty {
-                    <p class="muted">بخشی پیدا نشد.</p>
-                }
-            </div>
-        </section>
-    </div>
+  <div class="modal-back" (click)="searchOpen.set(false)">
+    <section class="dialog search-dialog" role="dialog" aria-modal="true" aria-label="جست‌وجوی بخش‌ها" (click)="$event.stopPropagation()">
+      <div class="dialog-head">
+        <h2>جست‌وجوی بخش‌ها</h2>
+        <button type="button" class="icon-btn" aria-label="بستن" (click)="searchOpen.set(false)">
+          <app-icon name="close"/>
+        </button>
+      </div>
+      <input
+        placeholder="نام بخش را بنویسید…"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+        autofocus>
+      <div class="search-results">
+        @for (item of matches(); track item.key) {
+          <button type="button" class="result-item" (click)="navigate(item.key)">
+            <app-icon [name]="item.icon"/>
+            <span>{{ item.label }}</span>
+            <app-icon name="chevron"/>
+          </button>
+        } @empty {
+          <p class="muted">بخشی پیدا نشد.</p>
+        }
+      </div>
+    </section>
+  </div>
 }
+
+<app-cart-drawer/>
+<app-toast-host/>
