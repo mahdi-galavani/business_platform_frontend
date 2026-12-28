@@ -25,11 +25,12 @@ export const groups: { label: string; items: NavItem[] }[] = [
             {key: 'notifications', label: 'اعلان‌ها', icon: 'bell'},
             {key: 'reports', label: 'گزارش‌ها', icon: 'chart'},
             {key: 'imports', label: 'ورود داده', icon: 'upload'},
-            {key: 'settings', label: 'مشخصات سازمان', icon: 'briefcase'}
+            {key: 'settings', label: 'مشخصات سازمان', icon: 'briefcase'},
+            {key: 'appearance', label: 'ظاهر و تم', icon: 'layers'}
         ]
     }
 ];
 
 export function linkFor(key: string): string {
-    return key === '' ? '/admin' : key === 'imports' ? '/imports' : key === 'settings' ? '/settings' : '/workspace/' + key;
+    return key === '' ? '/admin' : key === 'imports' ? '/imports' : key === 'settings' ? '/settings' : key === 'appearance' ? '/settings/appearance' : '/workspace/' + key;
 }

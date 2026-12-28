@@ -1,7 +1,8 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { PlatformApi, Row, errorMessage } from '../../core/api';
+import { PlatformApi, PublicCourse, PublicProduct, Row, errorMessage } from '../../core/api';
+import { ThemeService } from '../../core/theme';
 import { MarkdownComponent } from '../../shared/ui/markdown.component';
 
 @Component({
@@ -28,6 +29,8 @@ import { MarkdownComponent } from '../../shared/ui/markdown.component';
             <section class="portal-intro"><span class="portal-kicker">نگاهی تازه به یادگیری</span><h2>هر قدم، فرصتی برای<br><em>ساختن نسخهٔ بهتر تو.</em></h2><p>محتوای باکیفیت، تجربه‌ای روان و فضایی برای رشد؛ همه‌چیز برای اینکه با اطمینان قدم بعدی را برداری.</p></section>
             <section id="courses" class="portal-section"><div class="portal-section-head"><div><span class="portal-kicker">یاد بگیر و پیش برو</span><h2>دوره‌ها</h2></div><a class="portal-section-note portal-view-all" [routerLink]="['/site', slug(), 'courses']">مشاهدهٔ همهٔ دوره‌ها ←</a></div><div class="portal-feature-card course-feature"><div class="feature-no">01</div><div><span class="portal-kicker">آکادمی {{ site()?.['displayName'] ?? 'WEECAN' }}</span><h3>مهارت‌هایی برای<br>قدم بعدی تو</h3><p>دوره‌ها و تجربه‌های آموزشی را ببین و مسیر یادگیری‌ات را در حساب کاربری دنبال کن.</p><a class="portal-text-link" [routerLink]="['/site', slug(), 'courses']">دیدن دوره‌ها <span>←</span></a></div><div class="feature-visual course-visual"><span>LEARN<br>WITH<br>MEANING</span><i>✳</i></div></div></section>
             <section id="shop" class="portal-section shop-section"><div class="portal-section-head"><div><span class="portal-kicker">انتخاب‌های سنجیده</span><h2>فروشگاه</h2></div><a class="portal-section-note portal-view-all" [routerLink]="['/site', slug(), 'shop']">رفتن به فروشگاه ←</a></div><div class="portal-feature-card shop-feature"><div class="feature-visual shop-visual"><div class="shop-sun"></div><span>CURATED<br>FOR YOU</span></div><div><span class="portal-kicker">فروشگاه {{ site()?.['displayName'] ?? 'WEECAN' }}</span><h3>چیزهایی که<br>به کارت می‌آیند</h3><p>ابزارهایی برای یادگیری، خلق‌کردن و ساختن لحظه‌های خوب.</p><a class="portal-text-link" [routerLink]="['/site', slug(), 'shop']">دیدن محصولات <span>←</span></a></div><div class="feature-no">02</div></div></section>
+            @if (featuredCourses().length) { <section class="home-live-section"><div class="portal-section-head"><div><span class="portal-kicker">از آکادمی</span><h2>شروع یک مسیر تازه</h2></div><a class="portal-section-note portal-view-all" [routerLink]="['/site', slug(), 'courses']">همهٔ دوره‌ها ←</a></div><div class="home-live-grid">@for (course of featuredCourses(); track course.id) { <article class="home-course-card"><span class="home-live-label">{{ course.level }}</span><h3>{{ course.title }}</h3><p>{{ course.instructorName || 'مدرس آکادمی' }} @if (course.startsOn) { <span>· شروع {{ date(course.startsOn) }}</span> }</p><strong>{{ money(course.tuition) }} {{ currency(course.currency) }}</strong><a [routerLink]="['/site', slug(), 'courses']">مشاهدهٔ دوره ↗</a></article> }</div></section> }
+            @if (featuredProducts().length) { <section class="home-live-section"><div class="portal-section-head"><div><span class="portal-kicker">از فروشگاه</span><h2>انتخاب‌های این هفته</h2></div><a class="portal-section-note portal-view-all" [routerLink]="['/site', slug(), 'shop']">همهٔ محصولات ←</a></div><div class="home-live-grid">@for (product of featuredProducts(); track product.id) { <article class="home-product-card"><div class="home-product-art art-{{ productArt(product.id) }}"><span>{{ product.category || 'محصول' }}</span></div><div class="home-product-copy"><h3>{{ product.name }}</h3><p>{{ product.variantLabel || product.unitName }}</p><strong>{{ money(product.price - product.discountAmount) }} {{ currency(product.currency) }}</strong><a [routerLink]="['/site', slug(), 'shop']">مشاهدهٔ محصول ↗</a></div></article> }</div></section> }
             <section id="about" class="portal-about"><div><span class="portal-kicker">با هم، آگاهانه‌تر</span><h2>دربارهٔ ما</h2><p>ما باور داریم یادگیری خوب و انتخاب درست، می‌توانند راه را روشن‌تر کنند. {{ site()?.['displayName'] ?? 'WEECAN' }} فضایی برای همین تجربه است.</p><a class="portal-secondary" href="#contact">بیشتر آشنا شو</a></div><div class="about-quote"><span>“</span><p>کیفیت، در جزئیاتی‌ست که هر روز به آن‌ها پایبند می‌مانیم.</p><small>{{ site()?.['displayName'] ?? 'WEECAN' }} · ارزش‌های ما</small></div></section>
             <section id="contact" class="portal-contact"><div><span class="portal-kicker">در ارتباط بمانیم</span><h2>تماس با ما</h2><p>سؤالی داری یا برای انتخاب مسیرت راهنمایی می‌خواهی؟ پیام بده تا گفت‌وگو را شروع کنیم.</p></div><div class="contact-pages"><span>صفحه‌های منتشرشده</span>@for (p of pages(); track p['slug']) { <a [routerLink]="['/site', slug(), p['slug']]">{{ p['title'] }} <b>↗</b></a> } @empty { <p>صفحهٔ تماس یا اطلاعات تکمیلی هنوز منتشر نشده است.</p> }</div></section>
           </main>
@@ -40,9 +43,12 @@ export class SiteComponent {
   slug = input.required<string>();
   page = input<string>();
   private api = inject(PlatformApi);
+  private themes = inject(ThemeService);
   private title = inject(Title);
   private meta = inject(Meta);
   pages = signal<Row[]>([]);
+  featuredProducts = signal<PublicProduct[]>([]);
+  featuredCourses = signal<PublicCourse[]>([]);
   site = signal<Row | null>(null);
   pageData = signal<Row | null>(null);
   error = signal('');
@@ -54,10 +60,18 @@ export class SiteComponent {
       untracked(() => {
         const request = ++this.request;
         this.pages.set([]); this.pageData.set(null); this.site.set(null); this.error.set('');
-        this.api.publicSite(slug).subscribe({ next: r => { if (request === this.request) { this.site.set(r); this.title.setTitle(`${r['displayName'] ?? 'وب‌سایت'} | آموزش و فروشگاه`); this.meta.updateTag({name:'description', content:`دوره‌ها، فروشگاه و تجربهٔ ${r['displayName'] ?? 'ما'} را ببینید.`}); } }, error: e => { if (request === this.request) this.error.set(errorMessage(e)); } });
+        this.api.publicSite(slug).subscribe({ next: r => { if (request === this.request) { this.site.set(r); this.themes.applyPublic(r['themeJson'], r['primaryColor'], r['accentColor']); this.title.setTitle(`${r['displayName'] ?? 'وب‌سایت'} | آموزش و فروشگاه`); this.meta.updateTag({name:'description', content:`دوره‌ها، فروشگاه و تجربهٔ ${r['displayName'] ?? 'ما'} را ببینید.`}); } }, error: e => { if (request === this.request) this.error.set(errorMessage(e)); } });
         this.api.publicPages(slug).subscribe({ next: r => { if (request === this.request) this.pages.set(r); }, error: () => {} });
+        if (!page) {
+          this.api.publicProducts(slug).subscribe({next:r=>{if(request===this.request)this.featuredProducts.set(r.slice(0,3));},error:()=>{}});
+          this.api.publicCourses(slug).subscribe({next:r=>{if(request===this.request)this.featuredCourses.set(r.slice(0,3));},error:()=>{}});
+        }
         if (page) this.api.publicPage(slug, page).subscribe({ next: r => { if (request === this.request) { this.pageData.set(r); this.title.setTitle(`${r['seoTitle'] || r['title']} | ${this.site()?.['displayName'] ?? 'وب‌سایت'}`); if (r['seoDescription']) this.meta.updateTag({name:'description', content:String(r['seoDescription'])}); } }, error: e => { if (request === this.request) this.error.set(errorMessage(e)); } });
       });
     });
   }
+  productArt(id: string) { return [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 8; }
+  money(value: number) { return Number(value || 0).toLocaleString('fa-IR'); }
+  currency(value: string) { return value === 'IRR' ? 'ریال' : value === 'IRT' ? 'تومان' : value; }
+  date(value: string) { return new Date(`${value}T12:00:00`).toLocaleDateString('fa-IR'); }
 }

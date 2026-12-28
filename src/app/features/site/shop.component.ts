@@ -1,21 +1,11 @@
 import {Component, computed, effect, inject, input, signal, untracked} from '@angular/core';
 import {Meta, Title} from '@angular/platform-browser';
-import {RouterLink} from '@angular/router';
-import {PlatformApi} from '../../core/api';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {PlatformApi, PublicProduct, Row, errorMessage} from '../../core/api';
+import {ThemeService} from '../../core/theme';
+import {AuthSession} from '../../core/auth';
 
-type Product = {
-    id: string;
-    name: string;
-    category: string;
-    type: string;
-    price: number;
-    oldPrice?: number;
-    rating: string;
-    reviews: number;
-    badge?: string;
-    art: string;
-    description: string
-};
+type Product = PublicProduct & { art: string; description: string; oldPrice?: number; };
 
 @Component({
     imports: [RouterLink],
@@ -29,8 +19,7 @@ type Product = {
                                                                                   [routerLink]="['/site', slug(), 'shop']">فروشگاه</a><a
                         [routerLink]="['/site', slug()]" fragment="about">درباره ما</a><a
                         [routerLink]="['/site', slug()]" fragment="contact">تماس با ما</a></nav>
-                <a class="portal-login" routerLink="/login" [queryParams]="{returnUrl:'/account'}">حساب من
-                    <span>↗</span></a>
+                <div class="portal-nav-actions"><a class="portal-login" routerLink="/login" [queryParams]="{returnUrl:'/account'}">حساب من <span>↗</span></a>@if (auth.authenticated()) { <a class="portal-cart" [routerLink]="['/workspace','commerce']" [queryParams]="{resource:'/shop/cart'}">سبد <b>{{ cartCount().toLocaleString('fa-IR') }}</b></a> } @else { <a class="portal-cart" routerLink="/login" [queryParams]="{returnUrl:'/workspace/commerce?resource=%2Fshop%2Fcart'}">سبد</a> }</div>
             </header>
             <section class="catalog-hero shop-catalog-hero">
                 <div class="catalog-hero-text"><span class="portal-kicker">انتخاب‌شده با دقت</span>
@@ -47,10 +36,10 @@ type Product = {
             </section>
             <section class="catalog-layout">
                 <aside class="catalog-sidebar">
-                    <div class="sidebar-title"><span>دسته‌بندی</span><span>۰{{ categories.length }}</span></div>
+                    <div class="sidebar-title"><span>دسته‌بندی</span><span>{{ categories().length.toLocaleString('fa-IR') }}</span></div>
                     <button class="category-option" [class.active]="category() === 'همه'" (click)="category.set('همه')">
-                        <span>همهٔ محصولات</span><small>{{ products.length.toLocaleString('fa-IR') }}</small>
-                    </button>@for (item of categories; track item.name) {
+                        <span>همهٔ محصولات</span><small>{{ products().length.toLocaleString('fa-IR') }}</small>
+                    </button>@for (item of categories().slice(1); track item.name) {
                     <button class="category-option" [class.active]="category() === item.name"
                             (click)="category.set(item.name)">
                         <span>{{ item.name }}</span><small>{{ item.count.toLocaleString('fa-IR') }}</small></button>
@@ -74,31 +63,33 @@ type Product = {
                             <option value="featured">پیشنهاد ما</option>
                             <option value="low">ارزان‌ترین</option>
                             <option value="high">گران‌ترین</option>
-                            <option value="rating">محبوب‌ترین</option>
+                            <option value="name">نام محصول</option>
                         </select></label></div>
                     </div>
                     <div class="catalog-count">{{ filtered().length.toLocaleString('fa-IR') }} محصول <span>·</span>
-                        ارسال سریع و بسته‌بندی هدیه
+                        قیمت و موجودی از کاتالوگ فروشگاه
                     </div>
+                    @if (error()) { <div class="catalog-alert" role="alert">{{ error() }}</div> }
+                    @if (message()) { <div class="catalog-success" role="status">{{ message() }}</div> }
+                    @if (loading()) { <div class="catalog-loading" role="status">در حال دریافت محصولات…</div> }
                     <div class="product-grid">@for (product of filtered(); track product.id) {
                         <article class="product-card">
                             <button class="product-art {{ product.art }}" (click)="selected.set(product)"
                                     [attr.aria-label]="'جزئیات ' + product.name"><span
-                                    class="product-badge">{{ product.badge || product.type }}</span><span
+                                    class="product-badge">{{ product.discountAmount > 0 ? 'تخفیف' : product.availableQuantity > 0 ? 'موجود' : 'ناموجود' }}</span><span
                                     class="product-shape"></span><span
-                                    class="product-art-label">{{ product.type }}</span><span class="product-quick">مشاهده جزئیات ↗</span>
+                                    class="product-art-label">{{ product.variantLabel || product.unitName }}</span><span class="product-quick">مشاهده جزئیات ↗</span>
                             </button>
                             <div class="product-info">
-                                <div class="product-type">{{ product.category }} <span>★ {{ product.rating }}</span>
+                                <div class="product-type">{{ product.category || 'محصول' }} <span>{{ product.availableQuantity > 0 ? 'موجود' : 'ناموجود' }}</span>
                                 </div>
                                 <button class="product-name" (click)="selected.set(product)">{{ product.name }}</button>
                                 <p class="product-subtitle">{{ product.description }}</p>
                                 <div class="product-card-bottom">
                                     <div>@if (product.oldPrice) {
                                         <del>{{ money(product.oldPrice) }}</del>
-                                    }<strong>{{ money(product.price) }} <small>تومان</small></strong></div>
-                                    <a class="product-buy" routerLink="/login" [queryParams]="{returnUrl:'/account'}"
-                                       aria-label="ورود برای خرید محصول">خرید</a></div>
+                                    }<strong>{{ money(product.price) }} <small>{{ currency(product.currency) }}</small></strong></div>
+                                    <button class="product-buy" [disabled]="product.availableQuantity <= 0 || busyProduct() === product.id" (click)="addToCart(product)" [attr.aria-label]="'افزودن ' + product.name + ' به سبد'">{{ busyProduct() === product.id ? '…' : 'افزودن به سبد' }}</button></div>
                             </div>
                         </article>
                     } @empty {
@@ -127,16 +118,14 @@ type Product = {
                              (click)="$event.stopPropagation()">
                         <button class="product-modal-close" aria-label="بستن" (click)="selected.set(null)">×</button>
                         <div class="product-modal-art product-art {{ product.art }}"><span class="product-shape"></span><span
-                                class="product-art-label">{{ product.type }}</span></div>
+                                class="product-art-label">{{ product.variantLabel || product.unitName }}</span></div>
                         <div class="product-modal-info"><span class="portal-kicker">{{ product.category }}</span>
                             <h2>{{ product.name }}</h2>
-                            <p>{{ product.description }} این محصول با انتخاب جزئیات کاربردی و کیفیت ساخت مناسب، برای
-                                استفادهٔ روزمره طراحی شده است.</p>
-                            <div class="modal-rating">★ {{ product.rating }}
-                                <small>({{ product.reviews.toLocaleString('fa-IR') }} دیدگاه)</small></div>
-                            <strong class="modal-price">{{ money(product.price) }} <small>تومان</small></strong><a
-                                    class="portal-primary" routerLink="/login" [queryParams]="{returnUrl:'/account'}">ادامه
-                                برای خرید <span>←</span></a></div>
+                            <p>{{ product.description }} <span>{{ product.variantLabel || product.unitName }}</span></p>
+                            <div class="modal-rating">{{ product.availableQuantity > 0 ? 'موجود در انبار' : 'ناموجود' }}
+                                @if (product.availableQuantity > 0) { <small>· تعداد قابل سفارش: {{ product.availableQuantity.toLocaleString('fa-IR') }}</small> }
+                            </div>
+                            <strong class="modal-price">{{ money(product.price) }} <small>{{ currency(product.currency) }}</small></strong><button class="portal-primary" [disabled]="product.availableQuantity <= 0 || busyProduct() === product.id" (click)="addToCart(product)">{{ busyProduct() === product.id ? 'در حال افزودن…' : 'افزودن به سبد' }} <span>←</span></button></div>
                     </section>
                 </div>
             }
@@ -148,12 +137,21 @@ export class ShopComponent {
     private api = inject(PlatformApi);
     private title = inject(Title);
     private meta = inject(Meta);
+    private themes = inject(ThemeService);
+    private router = inject(Router);
+    private route = inject(ActivatedRoute);
+    private authSession = inject(AuthSession);
+    auth = this.authSession;
     siteName = signal('');
     category = signal('همه');
     query = signal('');
     onlyDiscounted = signal(false);
     sort = signal('featured');
     selected = signal<Product | null>(null);
+    cartCount = signal(0);
+    message = signal('');
+    busyProduct = signal('');
+    pendingProductId = signal('');
 
     constructor() {
         effect(() => {
@@ -162,131 +160,79 @@ export class ShopComponent {
                 next: site => {
                     const name = String(site['displayName'] ?? 'فندق');
                     this.siteName.set(name);
+                    this.themes.applyPublic(site['themeJson'], site['primaryColor'], site['accentColor']);
                     this.title.setTitle(`${name} | فروشگاه`);
                     this.meta.updateTag({
                         name: 'description',
                         content: `محصولات و انتخاب‌های فروشگاه ${name} را ببینید و سفارش‌های خود را پیگیری کنید.`
                     });
+                    this.loading.set(true);
+                    this.error.set('');
+                    this.api.publicProducts(slug).subscribe({
+                        next: rows => { this.products.set(rows.map((row, index) => this.toProduct(row, index))); this.loading.set(false); },
+                        error: () => { this.products.set([]); this.error.set('فهرست محصولات در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.'); this.loading.set(false); }
+                    });
+                    if (this.authSession.authenticated()) this.loadCart();
                 }
             }));
         });
+        this.route.queryParamMap.subscribe(params => this.pendingProductId.set(params.get('addProductId') ?? ''));
+        effect(() => {
+            const id = this.pendingProductId();
+            const product = this.products().find(item => item.id === id);
+            if (id && product && this.authSession.authenticated()) {
+                untracked(() => { this.pendingProductId.set(''); this.addToCart(product); });
+            }
+        });
     }
 
-    categories = [
-        {name: 'کتاب و نوشت‌افزار', count: 3}, {name: 'ابزار یادگیری', count: 2}, {
-            name: 'هدیه و اکسسوری',
-            count: 2
-        }, {name: 'محصولات دیجیتال', count: 1}
-    ];
-    products: Product[] = [
-        {
-            id: 'p01',
-            name: 'دفتر نقطه‌ای روزنگار',
-            category: 'کتاب و نوشت‌افزار',
-            type: 'کاغذ سنگی · ۱۶۰ برگ',
-            price: 485000,
-            oldPrice: 560000,
-            rating: '۴٫۹',
-            reviews: 84,
-            badge: 'پرفروش',
-            art: 'art-paper',
-            description: 'دفتر نقطه‌ای با کاغذ کرم، جلد پارچه‌ای و بازشدن کامل برای نوشتن راحت.'
-        },
-        {
-            id: 'p02',
-            name: 'ست قلم‌نویسی آریا',
-            category: 'کتاب و نوشت‌افزار',
-            type: 'قلم و جوهر · هدیه‌ای',
-            price: 890000,
-            rating: '۴٫۸',
-            reviews: 53,
-            badge: 'انتخاب ویژه',
-            art: 'art-pen',
-            description: 'قلم خوش‌دست با نوک روان، همراه با جوهر و جعبهٔ نگهداری مینیمال.'
-        },
-        {
-            id: 'p03',
-            name: 'کیت ایده‌پردازی',
-            category: 'ابزار یادگیری',
-            type: 'کارت تمرین · ۵۴ عدد',
-            price: 675000,
-            rating: '۵٫۰',
-            reviews: 37,
-            art: 'art-cards',
-            description: 'کارت‌های پرسش و تمرین برای بازکردن مسیر فکر و گفت‌وگو در کارگاه‌ها.'
-        },
-        {
-            id: 'p04',
-            name: 'پلنر هفتگی سپیدار',
-            category: 'کتاب و نوشت‌افزار',
-            type: 'برنامه‌ریزی · بدون تاریخ',
-            price: 390000,
-            oldPrice: 450000,
-            rating: '۴٫۷',
-            reviews: 61,
-            badge: '۱۵٪ تخفیف',
-            art: 'art-planner',
-            description: 'پلنر بدون تاریخ برای برنامه‌ریزی هفتگی، مرور هدف‌ها و ثبت یادداشت‌ها.'
-        },
-        {
-            id: 'p05',
-            name: 'چراغ مطالعهٔ رومیزی',
-            category: 'ابزار یادگیری',
-            type: 'نور گرم · USB-C',
-            price: 1240000,
-            rating: '۴٫۸',
-            reviews: 29,
-            art: 'art-lamp',
-            description: 'چراغ مطالعه با نور قابل تنظیم و طراحی جمع‌وجور برای میز کار و مطالعه.'
-        },
-        {
-            id: 'p06',
-            name: 'پک کارت‌های مکالمه',
-            category: 'هدیه و اکسسوری',
-            type: 'بستهٔ هدیه · ۳۶ کارت',
-            price: 520000,
-            rating: '۴٫۹',
-            reviews: 44,
-            art: 'art-gift',
-            description: 'مجموعه‌ای از پرسش‌های کوتاه برای شروع گفت‌وگوهای تازه و صمیمی.'
-        },
-        {
-            id: 'p07',
-            name: 'قالب دیجیتال مسیر یادگیری',
-            category: 'محصولات دیجیتال',
-            type: 'دانلودی · PDF و Notion',
-            price: 295000,
-            rating: '۴٫۶',
-            reviews: 22,
-            art: 'art-digital',
-            description: 'قالب قابل چاپ و دیجیتال برای ثبت هدف، برنامهٔ هفتگی و مرور پیشرفت.'
-        },
-        {
-            id: 'p08',
-            name: 'ماگ سرامیکی دست‌ساز',
-            category: 'هدیه و اکسسوری',
-            type: 'سرامیک · حجم ۳۲۰ ml',
-            price: 740000,
-            rating: '۴٫۹',
-            reviews: 31,
-            art: 'art-mug',
-            description: 'ماگ سرامیکی با لعاب مات و فرم ساده؛ مناسب میز کار یا هدیهٔ روزمره.'
+    products = signal<Product[]>([]);
+    loading = signal(false);
+    error = signal('');
+    categories = computed(() => {
+        const counts = new Map<string, number>();
+        for (const product of this.products()) {
+            const name = product.category || 'سایر محصولات';
+            counts.set(name, (counts.get(name) ?? 0) + 1);
         }
-    ];
+        return [{name: 'همه', count: this.products().length}, ...[...counts].sort(([a],[b]) => a.localeCompare(b, 'fa')).map(([name,count]) => ({name,count}))];
+    });
     filtered = computed(() => {
         const text = this.query().trim().toLocaleLowerCase('fa');
-        let rows = this.products.filter(p => (this.category() === 'همه' || p.category === this.category()) && (!this.onlyDiscounted() || !!p.oldPrice) && (!text || `${p.name} ${p.category} ${p.type}`.toLocaleLowerCase('fa').includes(text)));
-        if (this.sort() === 'low') rows = [...rows].sort((a, b) => a.price - b.price);
-        if (this.sort() === 'high') rows = [...rows].sort((a, b) => b.price - a.price);
-        if (this.sort() === 'rating') rows = [...rows].sort((a, b) => this.ratingValue(b.rating) - this.ratingValue(a.rating));
+        let rows = this.products().filter(p => (this.category() === 'همه' || (p.category || 'سایر محصولات') === this.category())
+            && (!this.onlyDiscounted() || Number(p.oldPrice ?? 0) > 0)
+            && (!text || `${p.name} ${p.category ?? ''} ${p.variantLabel ?? ''} ${p.unitName}`.toLocaleLowerCase('fa').includes(text)));
+        if (this.sort() === 'low') rows = [...rows].sort((a,b) => a.price-b.price);
+        if (this.sort() === 'high') rows = [...rows].sort((a,b) => b.price-a.price);
+        if (this.sort() === 'name') rows = [...rows].sort((a,b) => a.name.localeCompare(b.name, 'fa'));
         return rows;
     });
-
-    money(value: number) {
-        return value.toLocaleString('fa-IR');
+    money(value: number) { return Number(value || 0).toLocaleString('fa-IR'); }
+    currency(value: string) { return value === 'IRR' ? 'ریال' : value === 'IRT' ? 'تومان' : value; }
+    private toProduct(row: PublicProduct, index: number): Product {
+        const original = Number(row.price || 0);
+        const discount = Number(row.discountAmount || 0);
+        const art = ['art-paper','art-pen','art-cards','art-planner','art-lamp','art-gift','art-digital','art-mug'][index % 8];
+        return {...row, art, oldPrice: discount > 0 ? original : undefined, price: original - discount,
+            description: row.variantLabel ? `${row.variantLabel} · ${row.unitName}` : `واحد فروش: ${row.unitName}`};
     }
 
-    private ratingValue(value: string) {
-        return Number(value.replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replace('٫', '.'));
+    private loadCart() {
+        this.api.get<Row[]>('/shop/cart').subscribe({next: rows => this.cartCount.set(rows.reduce((sum,row) => sum + Number(row['quantity'] ?? 0),0)),error:()=>{}});
     }
+
+    addToCart(product: Product) {
+        this.message.set('');
+        if (!this.authSession.authenticated()) {
+            void this.router.navigate(['/login'], {queryParams:{returnUrl:`/site/${this.slug()}/shop?addProductId=${product.id}`}});
+            return;
+        }
+        if (this.busyProduct()) return;
+        this.busyProduct.set(product.id);
+        this.api.send('PUT', `/shop/cart/${encodeURIComponent(product.id)}`, {quantity:1}).subscribe({
+            next:()=>{this.busyProduct.set('');this.message.set('محصول به سبد خرید اضافه شد.');this.selected.set(null);this.loadCart();},
+            error:e=>{this.busyProduct.set('');this.message.set(errorMessage(e));}
+        });
+    }
+
 }
