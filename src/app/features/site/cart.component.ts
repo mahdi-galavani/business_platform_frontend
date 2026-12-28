@@ -1,7 +1,7 @@
 import {Component, computed, effect, inject, input, signal, untracked} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {PlatformApi, Row, errorMessage} from '../../core/api';
-import {ThemeService} from '../../core/theme';
+import {ThemeService} from '../../core/theme.service';
 
 @Component({
     imports: [RouterLink],

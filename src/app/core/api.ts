@@ -52,8 +52,17 @@ export class PlatformApi {
         return this.http.get<Row>('/api/v1/public/' + encodeURIComponent(slug) + '/pages/' + encodeURIComponent(page));
     }
 
-    customerCart = () => {
+    customerCart(): Observable<Row[]> {
+        return this.http.get<Row[]>(this.root + '/portal/shop/cart');
+    }
 
+    customerCheckout(body: {
+        requestId: string;
+        customerName: string;
+        customerPhone: string;
+        deliveryAddress: string;
+    }): Observable<Row & { id?: unknown }> {
+        return this.http.post<Row & { id?: unknown }>(this.root + '/portal/shop/checkout', body);
     }
 }
 

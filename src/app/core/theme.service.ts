@@ -81,6 +81,25 @@ export class ThemeService {
     this.draft.set(this.cloneConfig(this.published()));
   }
 
+  applyPublic(themeJson: unknown, primaryColor?: unknown, accentColor?: unknown): void {
+    let parsed: Record<string, unknown> = {};
+    if (typeof themeJson === 'string' && themeJson.trim()) {
+      try {
+        const obj = JSON.parse(themeJson);
+        if (obj && typeof obj === 'object') parsed = obj as Record<string, unknown>;
+      } catch {
+        // Ignore malformed themeJson
+      }
+    } else if (themeJson && typeof themeJson === 'object') {
+      parsed = themeJson as Record<string, unknown>;
+    }
+    this.syncFromBranding({
+      ...parsed,
+      ...(primaryColor !== undefined ? { primaryColor } : {}),
+      ...(accentColor !== undefined ? { accentColor } : {})
+    });
+  }
+
   selectPresetInDraft(presetId: string): void {
     const preset = getPresetById(presetId);
     const next = buildConfigFromPreset(preset, this.draft().mode);
