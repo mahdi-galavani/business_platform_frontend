@@ -51,6 +51,10 @@ export class PlatformApi {
     publicPage(slug: string, page: string): Observable<Row> {
         return this.http.get<Row>('/api/v1/public/' + encodeURIComponent(slug) + '/pages/' + encodeURIComponent(page));
     }
+
+    customerCart = () => {
+
+    }
 }
 
 export function errorMessage(error: unknown): string {
