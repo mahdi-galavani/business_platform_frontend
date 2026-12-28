@@ -18,11 +18,11 @@ export type ThemeConfig = {
 };
 
 export const themePresets: ThemeConfig[] = [
-  {preset:'warm-minimal',primary:'#34483b',secondary:'#e9e2d4',accent:'#aa8952',background:'#f7f5f0',surface:'#fffefa',text:'#363a35',heading:'#232a24',border:'#e4dfd4',buttonRadius:'8px',cardRadius:'12px',shadow:'0 10px 24px #30352812',fontFamily:'Vazirmatn Modern',mode:'light'},
-  {preset:'modern-luxury',primary:'#252725',secondary:'#e8e0d0',accent:'#c3a56a',background:'#f6f3ed',surface:'#fffefa',text:'#30312e',heading:'#20221f',border:'#ddd7cb',buttonRadius:'4px',cardRadius:'6px',shadow:'0 14px 34px #1f211b18',fontFamily:'Vazirmatn Modern',mode:'light'},
-  {preset:'fresh-patisserie',primary:'#74564d',secondary:'#f1e4e0',accent:'#bb7d81',background:'#fbf7f3',surface:'#fffdfb',text:'#433735',heading:'#352a29',border:'#eadfda',buttonRadius:'16px',cardRadius:'18px',shadow:'0 12px 28px #694d4b14',fontFamily:'Vazirmatn Modern',mode:'light'},
-  {preset:'contemporary-editorial',primary:'#374c57',secondary:'#e5e9e8',accent:'#b47c53',background:'#f2f4f3',surface:'#ffffff',text:'#303738',heading:'#202a2d',border:'#d7dfde',buttonRadius:'2px',cardRadius:'3px',shadow:'0 9px 22px #28383a10',fontFamily:'Vazirmatn Modern',mode:'light'},
-  {preset:'natural-artisan',primary:'#40513c',secondary:'#e7dfca',accent:'#b1844c',background:'#f5f1e7',surface:'#fcfaf4',text:'#3b3b31',heading:'#282d23',border:'#e0d8c6',buttonRadius:'8px',cardRadius:'14px',shadow:'0 12px 26px #383a2815',fontFamily:'Vazirmatn Modern',mode:'light'}
+  {preset:'warm-minimal',primary:'#34483b',secondary:'#e9e2d4',accent:'#aa8952',background:'#f7f5f0',surface:'#fffefa',text:'#363a35',heading:'#232a24',border:'#e4dfd4',buttonRadius:'8px',cardRadius:'12px',shadow:'low',fontFamily:'Vazirmatn Modern',mode:'light'},
+  {preset:'modern-luxury',primary:'#252725',secondary:'#e8e0d0',accent:'#c3a56a',background:'#f6f3ed',surface:'#fffefa',text:'#30312e',heading:'#20221f',border:'#ddd7cb',buttonRadius:'4px',cardRadius:'6px',shadow:'high',fontFamily:'Vazirmatn Modern',mode:'light'},
+  {preset:'fresh-patisserie',primary:'#74564d',secondary:'#f1e4e0',accent:'#bb7d81',background:'#fbf7f3',surface:'#fffdfb',text:'#433735',heading:'#352a29',border:'#eadfda',buttonRadius:'16px',cardRadius:'18px',shadow:'medium',fontFamily:'Vazirmatn Modern',mode:'light'},
+  {preset:'contemporary-editorial',primary:'#374c57',secondary:'#e5e9e8',accent:'#b47c53',background:'#f2f4f3',surface:'#ffffff',text:'#303738',heading:'#202a2d',border:'#d7dfde',buttonRadius:'2px',cardRadius:'3px',shadow:'low',fontFamily:'Vazirmatn Modern',mode:'light'},
+  {preset:'natural-artisan',primary:'#40513c',secondary:'#e7dfca',accent:'#b1844c',background:'#f5f1e7',surface:'#fcfaf4',text:'#3b3b31',heading:'#282d23',border:'#e0d8c6',buttonRadius:'8px',cardRadius:'14px',shadow:'medium',fontFamily:'Vazirmatn Modern',mode:'light'}
 ];
 
 @Injectable({providedIn:'root'})
@@ -53,7 +53,7 @@ export class ThemeService {
       '--brand-primary':active.primary,'--brand-secondary':active.secondary,'--brand-accent':active.accent,
       '--brand-background':active.background,'--brand-surface':active.surface,'--brand-text':active.text,
       '--brand-heading':active.heading,'--brand-border':active.border,'--brand-button-radius':active.buttonRadius,
-      '--brand-card-radius':active.cardRadius,'--brand-shadow':active.shadow,'--brand-font':`'${active.fontFamily}', sans-serif`
+      '--brand-card-radius':active.cardRadius,'--brand-shadow':active.shadow === 'high' ? '0 16px 38px #20251f20' : active.shadow === 'medium' ? '0 12px 28px #30352816' : '0 6px 16px #30352810','--brand-font':`'${active.fontFamily}', sans-serif`
     };
     Object.entries(tokens).forEach(([name,value]) => root.style.setProperty(name,value));
   }

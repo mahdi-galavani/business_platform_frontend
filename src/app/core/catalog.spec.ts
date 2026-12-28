@@ -6,7 +6,11 @@ describe('workspace catalog', () => {
   it('provides a destination for each business navigation item', () => {
     for (const item of groups.flatMap(g => g.items)) {
       expect(linkFor(item.key)).toMatch(/^\//);
-      if (!['', 'imports', 'settings', 'reports'].includes(item.key)) expect(catalog[item.key]).toBeDefined();
+      if (item.key === 'appearance') {
+        expect(linkFor(item.key)).toBe('/settings/appearance');
+      } else if (!['', 'imports', 'settings', 'reports'].includes(item.key)) {
+        expect(catalog[item.key]).toBeDefined();
+      }
     }
   });
 

@@ -419,6 +419,7 @@ body { background: var(--brand-background, #f3f6f3); color: var(--brand-text, #2
 .portal-footer { background:var(--brand-secondary,#e9e5db); }
 .product-buy,.course-enroll { border-radius:var(--brand-button-radius,8px); }
 .theme-preview { transition:background-color .2s,color .2s; }
+.preview-hero,.preview-cards article { box-shadow:var(--brand-shadow,0 6px 16px #30352810); }
 .portal-nav-actions { display:flex;align-items:center;gap:10px; }
 .portal-cart { height:40px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--brand-border,#d6d1c5);border-radius:var(--brand-button-radius,8px);font-size:12px; }
 .portal-cart b { min-width:21px;height:21px;padding-inline:5px;display:grid;place-items:center;background:var(--brand-accent,#b18b50);color:#fff;border-radius:20px;font-size:10px; }
