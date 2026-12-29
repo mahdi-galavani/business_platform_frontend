@@ -26,6 +26,7 @@ const paths: Record<string, string> = {
   layers: 'm12 3 10 5-10 5L2 8zm-10 9 10 5 10-5m-20 4 10 5 10-5',
   calendar: 'M3 5h18v16H3z M7 2v6m10-6v6M3 10h18',
   close: 'M5 5l14 14M19 5 5 19',
+  shield: 'M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z M9 12l2 2 4-4',
   edit: 'm4 16 12-12 4 4L8 20H4z M13 7l4 4',
   globe: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20m-10-10h20M12 2c-6 6-6 14 0 20 6-6 6-14 0-20',
   check: 'm4 12 5 5L20 6',

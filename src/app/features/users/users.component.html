@@ -1,0 +1,254 @@
+<div class="page-heading">
+  <span class="large-icon"><app-icon name="shield"/></span>
+  <div>
+    <span class="eyebrow">مدیریت دسترسی</span>
+    <h1>مدیریت کاربران</h1>
+    <p>کاربران سازمان را ایجاد و ویرایش کنید، نقش‌ها را تعیین کنید و دسترسی کاربران را حذف کنید.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <h2>کاربران سازمان</h2>
+      <p class="muted">فهرست حساب‌هایی که به این سازمان دسترسی دارند.</p>
+    </div>
+    <div class="button-row">
+      <button type="button" class="quiet-btn" (click)="load()" [disabled]="loading()">
+        <app-icon name="refresh"/> به‌روزرسانی
+      </button>
+      <button type="button" class="primary-btn" (click)="openCreate()">
+        <app-icon name="plus"/> کاربر جدید
+      </button>
+    </div>
+  </div>
+
+  @if (error()) { <div class="notice" role="alert">{{ error() }}</div> }
+  @if (message()) { <div class="success" role="status">{{ message() }}</div> }
+
+  <div class="table-tools">
+    <label class="search-box">
+      <app-icon name="search"/>
+      <input
+        type="search"
+        placeholder="جست‌وجو در نام کاربری، نام، تلفن یا نقش"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)">
+    </label>
+    <span class="muted">{{ filtered().length.toLocaleString('fa-IR') }} کاربر</span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>نام کاربری</th>
+          <th>نام و نام خانوادگی</th>
+          <th>شماره تماس</th>
+          <th>نقش‌ها</th>
+          <th>وضعیت</th>
+          <th>تاریخ ایجاد</th>
+          <th>عملیات</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of filtered(); track user.id) {
+          <tr [class.row-selected]="isSelf(user)">
+            <td dir="ltr">
+              <span class="user-username">{{ user.username }}</span>
+              @if (isSelf(user)) { <span class="user-tag">شما</span> }
+            </td>
+            <td>{{ fullName(user) }}</td>
+            <td class="tabular" dir="ltr">{{ user.phoneNumber || '—' }}</td>
+            <td>
+              <div class="role-chips">
+                @for (role of user.roles; track role.id) {
+                  <span class="role-chip">{{ roleLabel(role.roleKey) }}</span>
+                } @empty {
+                  <span class="muted">بدون نقش</span>
+                }
+              </div>
+            </td>
+            <td>
+              <span class="status-pill" [class.is-off]="!(user.enabled && user.active)">
+                {{ user.enabled && user.active ? 'فعال' : 'غیرفعال' }}
+              </span>
+            </td>
+            <td class="tabular">{{ date(user.createdAt) }}</td>
+            <td>
+              <div class="row-actions">
+                <button
+                  type="button"
+                  class="icon-btn"
+                  [attr.aria-label]="'ویرایش ' + user.username"
+                  title="ویرایش کاربر"
+                  (click)="openEdit(user)">
+                  <app-icon name="edit"/>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn is-danger"
+                  [attr.aria-label]="'حذف ' + user.username"
+                  [title]="isSelf(user) ? 'حذف حساب خودتان ممکن نیست' : 'حذف کاربر'"
+                  [disabled]="isSelf(user)"
+                  (click)="openDelete(user)">
+                  <app-icon name="trash"/>
+                </button>
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7" class="empty-state">
+              <app-icon name="users"/>
+              <strong>{{ loading() ? 'در حال دریافت کاربران…' : (search().trim() ? 'کاربری با این مشخصات پیدا نشد.' : 'هنوز کاربری ثبت نشده است.') }}</strong>
+              <span>{{ loading() ? 'لطفاً کمی صبر کنید.' : 'برای شروع، دکمه «کاربر جدید» را بزنید.' }}</span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <p class="muted users-hint">
+    حذف کاربر او را از سازمان خارج می‌کند، نشست‌های فعالش را می‌بندد و اجازه ورود را از او می‌گیرد.
+    پس از حذف، نام کاربری و کد ملی او برای ایجاد حساب جدید قابل استفاده است.
+  </p>
+</section>
+
+@if (formOpen()) {
+  <div class="modal-back" (click)="closeForm()">
+    <section
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="editing() ? 'ویرایش کاربر' : 'کاربر جدید'"
+      (click)="$event.stopPropagation()">
+      <div class="dialog-head">
+        <h2>{{ editing() ? 'ویرایش کاربر' : 'کاربر جدید' }}</h2>
+        <button type="button" class="icon-btn" aria-label="بستن" (click)="closeForm()">
+          <app-icon name="close"/>
+        </button>
+      </div>
+
+      <form (ngSubmit)="submit()" novalidate>
+        <div class="form-grid">
+          <label>
+            <span>نام کاربری <small class="muted">(لاتین)</small></span>
+            <input name="username" dir="ltr" required autocomplete="off" maxlength="200" [(ngModel)]="form.username">
+          </label>
+          <label>
+            <span>
+              {{ editing() ? 'گذرواژه جدید' : 'گذرواژه' }}
+              @if (editing()) { <small class="muted">اختیاری؛ برای عدم تغییر خالی بگذارید</small> }
+            </span>
+            <input
+              name="password"
+              dir="ltr"
+              type="password"
+              autocomplete="new-password"
+              [required]="!editing()"
+              [(ngModel)]="form.password"
+              placeholder="حداقل ۱۲ کاراکتر">
+          </label>
+          <label>
+            <span>نام</span>
+            <input name="firstName" maxlength="100" [(ngModel)]="form.firstName">
+          </label>
+          <label>
+            <span>نام خانوادگی</span>
+            <input name="lastName" maxlength="100" [(ngModel)]="form.lastName">
+          </label>
+          <label>
+            <span>شماره تماس</span>
+            <input name="phoneNumber" dir="ltr" maxlength="32" [(ngModel)]="form.phoneNumber" placeholder="09xxxxxxxxx">
+          </label>
+          <label>
+            <span>کد ملی <small class="muted">(۱۰ رقم، اختیاری)</small></span>
+            <input name="nationalId" dir="ltr" inputmode="numeric" maxlength="10" [(ngModel)]="form.nationalId">
+          </label>
+          <label class="full-field">
+            <span>نشانی <small class="muted">(اختیاری)</small></span>
+            <input name="address" maxlength="500" [(ngModel)]="form.address">
+          </label>
+          <label class="full-field">
+            <span>توضیحات <small class="muted">(اختیاری)</small></span>
+            <textarea name="description" rows="2" maxlength="1000" [(ngModel)]="form.description"></textarea>
+          </label>
+        </div>
+
+        <fieldset class="user-roles-fieldset">
+          <legend>نقش‌ها</legend>
+          <div class="role-options">
+            @for (role of roles(); track role.id) {
+              <label class="check-field role-option">
+                <input
+                  type="checkbox"
+                  [checked]="form.roleIds.includes(role.id)"
+                  [disabled]="editingSelf()"
+                  (change)="toggleRole(role.id, $any($event.target).checked)">
+                <span>{{ roleLabel(role.roleKey) }}</span>
+                <small class="muted" dir="ltr">{{ role.roleKey }}</small>
+              </label>
+            } @empty {
+              <p class="muted">نقشی برای انتخاب وجود ندارد.</p>
+            }
+          </div>
+          @if (editingSelf()) {
+            <small class="muted">نقش‌های کاربری خودتان را نمی‌توانید تغییر دهید.</small>
+          }
+        </fieldset>
+
+        <div class="user-active-row">
+          <label class="check-field">
+            <input type="checkbox" name="enabled" [(ngModel)]="form.enabled" [disabled]="editingSelf()">
+            <span>حساب فعال باشد و بتواند وارد شود</span>
+          </label>
+          @if (editingSelf()) {
+            <small class="muted">وضعیت حساب خودتان را نمی‌توانید غیرفعال کنید.</small>
+          }
+        </div>
+
+        @if (formError()) { <div class="notice" role="alert">{{ formError() }}</div> }
+
+        <div class="dialog-actions">
+          <button class="primary-btn" type="submit" [disabled]="busy()">
+            {{ busy() ? 'در حال ذخیره…' : (editing() ? 'ذخیره تغییرات' : 'ایجاد کاربر') }}
+          </button>
+          <button class="quiet-btn" type="button" (click)="closeForm()" [disabled]="busy()">انصراف</button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
+@if (deleteTarget(); as target) {
+  <div class="modal-back" (click)="closeDelete()">
+    <section
+      class="dialog dialog-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="حذف کاربر"
+      (click)="$event.stopPropagation()">
+      <div class="dialog-head">
+        <h2>حذف کاربر</h2>
+        <button type="button" class="icon-btn" aria-label="بستن" (click)="closeDelete()">
+          <app-icon name="close"/>
+        </button>
+      </div>
+      <p>
+        آیا از حذف کاربر <strong dir="ltr">{{ target.username }}</strong> از سازمان مطمئن هستید؟
+      </p>
+      <p class="muted">
+        با حذف کاربر، نشست‌های فعال او بسته می‌شود و دیگر نمی‌تواند وارد شود. این عملیات قابل بازگشت نیست.
+      </p>
+      @if (deleteError()) { <div class="notice" role="alert">{{ deleteError() }}</div> }
+      <div class="dialog-actions">
+        <button type="button" class="primary-btn users-danger-btn" [disabled]="deleteBusy()" (click)="confirmDelete()">
+          {{ deleteBusy() ? 'در حال حذف…' : 'حذف کاربر' }}
+        </button>
+        <button type="button" class="quiet-btn" (click)="closeDelete()" [disabled]="deleteBusy()">انصراف</button>
+      </div>
+    </section>
+  </div>
+}

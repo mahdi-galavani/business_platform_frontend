@@ -1,47 +1,82 @@
-import {Injectable, inject, signal} from '@angular/core';
+import {Injectable, computed, inject, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {CanActivateFn, Router} from '@angular/router';
-import {Observable, tap} from 'rxjs';
+import {Observable, catchError, map, of, shareReplay, tap, throwError} from 'rxjs';
 
 export type LoginResponse = { accessToken: string; tenantId: string };
 export type LoginRequest = { username: string; password: string; tenantId?: string };
+export type CurrentUser = { userId: string; tenantId: string; username: string; permissions: string[] };
 
 @Injectable({providedIn: 'root'})
 export class AuthSession {
     private readonly http = inject(HttpClient);
     private readonly router = inject(Router);
     private readonly tokenState = signal<string | null>(this.readStoredToken());
+    private readonly currentUserState = signal<CurrentUser | null>(null);
+    private meRequest: Observable<CurrentUser> | null = null;
     readonly authenticated = this.tokenState.asReadonly();
+    readonly currentUser = this.currentUserState.asReadonly();
+    readonly permissions = computed(() => this.currentUserState()?.permissions ?? []);
+
+    constructor() {
+        if (this.tokenState()) {
+            // نشست ذخیره‌شده: مجوزها را برای نمایش منوها و محافظت مسیرها بازیابی می‌کنیم.
+            this.loadCurrentUser().subscribe({error: () => { /* pages handle expired sessions */ }});
+        }
+    }
 
     login(request: LoginRequest): Observable<LoginResponse> {
         return this.http.post<LoginResponse>('/api/v1/auth/login', request).pipe(
             tap(response => {
                 this.tokenState.set(response.accessToken);
+                this.currentUserState.set(null);
+                this.meRequest = null;
                 try { sessionStorage.setItem('fandogh.accessToken', response.accessToken); } catch { /* storage may be disabled */ }
+                this.loadCurrentUser(true).subscribe({error: () => { /* gated menus simply stay hidden */ }});
             })
         );
+    }
+
+    /** هویت و مجوزهای نشست جاری؛ نتیجه تا زمان خروج یا درخواست اجباری کش می‌شود. */
+    loadCurrentUser(force = false): Observable<CurrentUser> {
+        const cached = this.currentUserState();
+        if (cached && !force) return of(cached);
+        if (!force && this.meRequest) return this.meRequest;
+        this.meRequest = this.http.get<CurrentUser>('/api/v1/auth/me').pipe(
+            tap(user => this.currentUserState.set(user)),
+            catchError(error => {
+                this.meRequest = null;
+                return throwError(() => error);
+            }),
+            shareReplay(1)
+        );
+        return this.meRequest;
+    }
+
+    hasPermission(permission: string): boolean {
+        return this.currentUserState()?.permissions.includes(permission) ?? false;
     }
 
     logout(): void {
         const token = this.tokenState();
         if (!token) {
-            this.clearStoredToken();
+            this.clearSession();
             void this.router.navigateByUrl('/login');
             return;
         }
         this.http.post<void>('/api/v1/auth/logout', {}, {headers: {Authorization: `Bearer ${token}`}})
             .subscribe({
-                complete: () => {
-                    this.tokenState.set(null);
-                    this.clearStoredToken();
-                    void this.router.navigateByUrl('/login');
-                },
-                error: () => {
-                    this.tokenState.set(null);
-                    this.clearStoredToken();
-                    void this.router.navigateByUrl('/login');
-                }
+                complete: () => this.clearSession(),
+                error: () => this.clearSession()
             });
+    }
+
+    private clearSession(): void {
+        this.tokenState.set(null);
+        this.currentUserState.set(null);
+        this.meRequest = null;
+        this.clearStoredToken();
+        void this.router.navigateByUrl('/login');
     }
 
     private readStoredToken(): string | null {
@@ -62,6 +97,20 @@ export const requireAuth: CanActivateFn = (_route, state) => {
     const auth = inject(AuthSession);
     if (auth.authenticated()) return true;
     return inject(Router).createUrlTree(['/login'], {queryParams: {returnUrl: state.url}});
+};
+
+/** فقط کاربرانی که مجوز مشخص‌شده را دارند به مسیر دسترسی پیدا می‌کنند. */
+export const requirePermission = (permission: string): CanActivateFn => (_route, state) => {
+    const auth = inject(AuthSession);
+    const router = inject(Router);
+    if (!auth.authenticated()) {
+        return router.createUrlTree(['/login'], {queryParams: {returnUrl: state.url}});
+    }
+    if (auth.hasPermission(permission)) return true;
+    return auth.loadCurrentUser().pipe(
+        map(user => user.permissions.includes(permission) ? true : router.createUrlTree(['/admin'])),
+        catchError(() => of(router.createUrlTree(['/admin'])))
+    );
 };
 
 export const redirectAuthenticated: CanActivateFn = (route) => {

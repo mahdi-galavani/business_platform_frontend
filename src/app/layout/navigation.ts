@@ -1,4 +1,4 @@
-export type NavItem = { key: string; label: string; icon: string };
+export type NavItem = { key: string; label: string; icon: string; permission?: string };
 export const groups: { label: string; items: NavItem[] }[] = [
     {
         label: 'میزکار', items: [
@@ -25,11 +25,16 @@ export const groups: { label: string; items: NavItem[] }[] = [
             {key: 'notifications', label: 'اعلان‌ها', icon: 'bell'},
             {key: 'reports', label: 'گزارش‌ها', icon: 'chart'},
             {key: 'imports', label: 'ورود داده', icon: 'upload'},
+            {key: 'users', label: 'مدیریت کاربران', icon: 'shield', permission: 'tenant.access.manage'},
             {key: 'settings', label: 'مشخصات سازمان', icon: 'briefcase'}
         ]
     }
 ];
 
 export function linkFor(key: string): string {
-    return key === '' ? '/admin' : key === 'imports' ? '/imports' : key === 'settings' ? '/settings' : '/workspace/' + key;
+    return key === '' ? '/admin'
+        : key === 'imports' ? '/imports'
+            : key === 'users' ? '/users'
+                : key === 'settings' ? '/settings'
+                    : '/workspace/' + key;
 }

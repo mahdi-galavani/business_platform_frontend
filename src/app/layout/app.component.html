@@ -14,7 +14,7 @@
         </span>
       </a>
       <nav aria-label="ناوبری داشبورد">
-        @for (group of groups; track group.label) {
+        @for (group of visibleGroups(); track group.label) {
           <div class="nav-group">
             <div class="nav-label">{{ group.label }}</div>
             @for (item of group.items; track item.key) {

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { redirectAuthenticated, requireAuth } from './core/auth';
+import { redirectAuthenticated, requireAuth, requirePermission } from './core/auth';
 
 export const routes: Routes = [
   { path: 'login', canActivate: [redirectAuthenticated], loadComponent: () => import('./features/auth/login.component').then(m => m.LoginComponent) },
@@ -8,6 +8,7 @@ export const routes: Routes = [
   { path: 'admin', canActivate: [requireAuth], loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent) },
   { path: 'workspace/:section', canActivate: [requireAuth], loadComponent: () => import('./features/workspace/workspace.component').then(m => m.WorkspaceComponent) },
   { path: 'imports', canActivate: [requireAuth], loadComponent: () => import('./features/imports/imports.component').then(m => m.ImportsComponent) },
+  { path: 'users', canActivate: [requirePermission('tenant.access.manage')], loadComponent: () => import('./features/users/users.component').then(m => m.UsersComponent) },
   { path: 'learning-room/:classId/:enrollmentId', canActivate: [requireAuth], loadComponent: () => import('./features/learning-room/learning-room.component').then(m => m.LearningRoomComponent) },
   { path: 'customer-learning/:classId/:enrollmentId', canActivate: [requireAuth], data: { customer: true }, loadComponent: () => import('./features/learning-room/learning-room.component').then(m => m.LearningRoomComponent) },
   { path: 'learning-room/:classId', canActivate: [requireAuth], loadComponent: () => import('./features/learning-room/learning-room.component').then(m => m.LearningRoomComponent) },

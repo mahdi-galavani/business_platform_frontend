@@ -33,7 +33,12 @@ export class AppComponent {
   });
   readonly isLoginRoute = computed(() => this.cleanPath().startsWith('/login'));
 
-  readonly groups = groups;
+  readonly visibleGroups = computed(() => groups
+    .map(group => ({
+      label: group.label,
+      items: group.items.filter(item => !item.permission || this.auth.hasPermission(item.permission))
+    }))
+    .filter(group => group.items.length > 0));
   readonly linkFor = linkFor;
   readonly drawer = signal(false);
   readonly searchOpen = signal(false);
@@ -41,7 +46,7 @@ export class AppComponent {
   readonly all = groups.flatMap(g => g.items);
 
   readonly matches = computed(() =>
-    this.all.filter(x => x.label.includes(this.query().trim()))
+    this.visibleGroups().flatMap(g => g.items).filter(x => x.label.includes(this.query().trim()))
   );
 
   readonly title = computed(() => {

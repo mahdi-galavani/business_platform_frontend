@@ -6,8 +6,14 @@ describe('workspace catalog', () => {
   it('provides a destination for each business navigation item', () => {
     for (const item of groups.flatMap(g => g.items)) {
       expect(linkFor(item.key)).toMatch(/^\//);
-      if (!['', 'imports', 'settings', 'reports'].includes(item.key)) expect(catalog[item.key]).toBeDefined();
+      if (!['', 'imports', 'settings', 'reports', 'users'].includes(item.key)) expect(catalog[item.key]).toBeDefined();
     }
+  });
+
+  it('gates the user management menu behind tenant.access.manage', () => {
+    const item = groups.flatMap(g => g.items).find(x => x.key === 'users');
+    expect(item?.permission).toBe('tenant.access.manage');
+    expect(linkFor('users')).toBe('/users');
   });
 
   it('declares every path parameter used by a workspace action', () => {

@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PlatformApi, Report, Row, errorMessage } from '../../core/api';
+import { AuthSession } from '../../core/auth';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { linkFor } from '../../layout/navigation';
 
@@ -10,16 +11,19 @@ import { linkFor } from '../../layout/navigation';
 })
 export class DashboardComponent {
   private api = inject(PlatformApi);
+  private auth = inject(AuthSession);
   report = signal<Report | null>(null);
   loading = signal(false);
   error = signal('');
   linkFor = linkFor;
-  cards = [
+  private readonly allCards = [
     { key: 'commerce', label: 'فروش و انبار', icon: 'box', desc: 'کالا، موجودی و سفارش‌ها' },
     { key: 'academy', label: 'آکادمی', icon: 'book', desc: 'دوره‌ها و ثبت‌نام‌ها' },
     { key: 'crm', label: 'ارتباط با مشتری', icon: 'users', desc: 'پرونده‌ها و پیگیری‌ها' },
-    { key: 'finance', label: 'امور مالی', icon: 'wallet', desc: 'تعهدات و دریافت و پرداخت' }
+    { key: 'finance', label: 'امور مالی', icon: 'wallet', desc: 'تعهدات و دریافت و پرداخت' },
+    { key: 'users', label: 'مدیریت کاربران', icon: 'shield', desc: 'کاربران، نقش‌ها و دسترسی‌ها', permission: 'tenant.access.manage' }
   ];
+  cards = computed(() => this.allCards.filter(card => !card.permission || this.auth.hasPermission(card.permission)));
   metrics = computed(() => {
     const r = this.report();
     return [

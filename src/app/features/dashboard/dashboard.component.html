@@ -48,7 +48,7 @@
 </div>
 
 <div class="shortcut-grid">
-  @for (card of cards; track card.key) {
+  @for (card of cards(); track card.key) {
     <a class="shortcut" [routerLink]="linkFor(card.key)">
       <span class="shortcut-icon"><app-icon [name]="card.icon"/></span>
       <span>
