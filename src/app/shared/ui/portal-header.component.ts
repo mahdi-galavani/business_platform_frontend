@@ -1,9 +1,10 @@
-import { Component, inject, input, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IconComponent } from './icon.component';
-import { CartService } from '../../core/cart.service';
+import { Router, RouterLink } from '@angular/router';
 import { AuthSession } from '../../core/auth';
+import { CartService } from '../../core/cart.service';
+import { SiteConfigService, SiteNavLink } from '../../domain/site.config';
+import { IconComponent } from './icon.component';
 
 @Component({
   selector: 'app-portal-header',
@@ -11,24 +12,38 @@ import { AuthSession } from '../../core/auth';
   template: `
     <header class="fd-header">
       <div class="fd-header-inner">
-        <a class="fd-wordmark" [routerLink]="['/site', slug()]" aria-label="صفحه اصلی فندق">
-          <span class="fd-wordmark-dot" aria-hidden="true">ف</span>
-          <span>{{ brandName() || 'فندق' }}</span>
+        <a
+          class="fd-wordmark"
+          [routerLink]="['/site', activeSlug()]"
+          [attr.aria-label]="'صفحه اصلی ' + displayBrand()">
+          @if (siteConfig.brand().logoUrl; as logo) {
+            <img class="fd-logo-img" [src]="logo" [alt]="displayBrand()">
+          } @else {
+            <span class="fd-wordmark-dot" aria-hidden="true">{{ siteConfig.brand().shortMark }}</span>
+          }
+          <span>{{ displayBrand() }}</span>
         </a>
 
         <nav class="fd-nav" aria-label="ناوبری اصلی">
-          <a [routerLink]="['/site', slug()]" [class.is-active]="active() === 'home'">خانه</a>
-          <a [routerLink]="['/site', slug(), 'courses']" [class.is-active]="active() === 'courses'">آکادمی</a>
-          <a [routerLink]="['/site', slug(), 'shop']" [class.is-active]="active() === 'shop'">فروشگاه</a>
-          <a [routerLink]="['/site', slug()]" fragment="story">داستان ما</a>
-          <a [routerLink]="['/site', slug()]" fragment="contact">تماس</a>
+          @for (item of siteConfig.header().navItems; track item.id) {
+            @if (item.externalUrl) {
+              <a [href]="item.externalUrl" target="_blank" rel="noopener noreferrer">{{ item.label }}</a>
+            } @else {
+              <a
+                [routerLink]="linkFor(item)"
+                [fragment]="item.fragment"
+                [class.is-active]="item.matchActive && active() === item.matchActive">
+                {{ item.label }}
+              </a>
+            }
+          }
         </nav>
 
         <div class="fd-header-actions">
           <button
             type="button"
             class="fd-icon-action"
-            aria-label="جست‌وجو در فروشگاه و آکادمی"
+            [attr.aria-label]="'جست‌وجو در ' + displayBrand()"
             (click)="searchOpen.set(true)">
             <app-icon name="search"/>
           </button>
@@ -39,7 +54,7 @@ import { AuthSession } from '../../core/auth';
             [attr.aria-label]="'سبد خرید با ' + cart.itemCount() + ' کالا'"
             (click)="cart.openDrawer()">
             <app-icon name="bag"/>
-            <span class="fd-cart-label">سبد</span>
+            <span class="fd-cart-label">{{ siteConfig.header().cartLabel }}</span>
             @if (cart.itemCount() > 0) {
               <span class="fd-cart-count tabular">{{ cart.itemCount().toLocaleString('fa-IR') }}</span>
             }
@@ -47,7 +62,9 @@ import { AuthSession } from '../../core/auth';
 
           <a class="fd-account-link" routerLink="/account">
             <app-icon name="user"/>
-            <span>{{ auth.authenticated() ? 'حساب کاربری' : 'ورود به حساب' }}</span>
+            <span>
+              {{ auth.authenticated() ? siteConfig.header().accountLabelAuth : siteConfig.header().accountLabelGuest }}
+            </span>
           </a>
 
           <button
@@ -64,26 +81,41 @@ import { AuthSession } from '../../core/auth';
 
     @if (mobileOpen()) {
       <div class="fd-drawer-scrim" (click)="mobileOpen.set(false)">
-        <aside class="fd-mobile-menu" role="dialog" aria-modal="true" aria-label="منوی سایت" (click)="$event.stopPropagation()">
+        <aside
+          class="fd-mobile-menu"
+          role="dialog"
+          aria-modal="true"
+          aria-label="منوی سایت"
+          (click)="$event.stopPropagation()">
           <div class="fd-mobile-menu-head">
             <span class="fd-wordmark">
-              <span class="fd-wordmark-dot" aria-hidden="true">ف</span>
-              <span>{{ brandName() || 'فندق' }}</span>
+              @if (siteConfig.brand().logoUrl; as logo) {
+                <img class="fd-logo-img" [src]="logo" [alt]="displayBrand()">
+              } @else {
+                <span class="fd-wordmark-dot" aria-hidden="true">{{ siteConfig.brand().shortMark }}</span>
+              }
+              <span>{{ displayBrand() }}</span>
             </span>
             <button type="button" class="fd-icon-action" aria-label="بستن منو" (click)="mobileOpen.set(false)">
               <app-icon name="close"/>
             </button>
           </div>
           <nav class="fd-mobile-links" aria-label="منوی موبایل">
-            <a [routerLink]="['/site', slug()]" (click)="mobileOpen.set(false)">خانه</a>
-            <a [routerLink]="['/site', slug(), 'courses']" (click)="mobileOpen.set(false)">آکادمی و دوره‌ها</a>
-            <a [routerLink]="['/site', slug(), 'shop']" (click)="mobileOpen.set(false)">فروشگاه مواد و ابزار</a>
-            <a [routerLink]="['/site', slug()]" fragment="story" (click)="mobileOpen.set(false)">داستان فندق</a>
-            <a [routerLink]="['/site', slug()]" fragment="contact" (click)="mobileOpen.set(false)">تماس و ارتباط</a>
+            @for (item of siteConfig.header().navItems; track item.id) {
+              @if (item.externalUrl) {
+                <a [href]="item.externalUrl" target="_blank" rel="noopener noreferrer" (click)="mobileOpen.set(false)">
+                  {{ item.mobileLabel || item.label }}
+                </a>
+              } @else {
+                <a [routerLink]="linkFor(item)" [fragment]="item.fragment" (click)="mobileOpen.set(false)">
+                  {{ item.mobileLabel || item.label }}
+                </a>
+              }
+            }
           </nav>
           <div class="fd-mobile-menu-foot">
             <a class="fd-btn fd-btn-primary fd-btn-block" routerLink="/account" (click)="mobileOpen.set(false)">
-              {{ auth.authenticated() ? 'حساب کاربری' : 'ورود به حساب کاربری' }}
+              {{ auth.authenticated() ? siteConfig.header().accountLabelAuth : siteConfig.header().mobileAccountLabelGuest }}
             </a>
             <button type="button" class="fd-btn fd-btn-secondary fd-btn-block" (click)="mobileOpen.set(false); cart.openDrawer()">
               سبد خرید ({{ cart.itemCount().toLocaleString('fa-IR') }})
@@ -95,12 +127,17 @@ import { AuthSession } from '../../core/auth';
 
     @if (searchOpen()) {
       <div class="fd-modal-scrim" (click)="searchOpen.set(false)">
-        <div class="fd-search-modal" role="dialog" aria-modal="true" aria-label="جست‌وجو در پلتفرم فندق" (click)="$event.stopPropagation()">
+        <div
+          class="fd-search-modal"
+          role="dialog"
+          aria-modal="true"
+          [attr.aria-label]="'جست‌وجو در ' + displayBrand()"
+          (click)="$event.stopPropagation()">
           <div class="fd-search-head">
             <app-icon name="search"/>
             <input
               type="search"
-              placeholder="نام دوره، شکلات، آرد، ابزار یا دستور…"
+              [placeholder]="siteConfig.header().searchPlaceholder"
               [(ngModel)]="searchText"
               (keydown.enter)="runSearch('shop')"
               autofocus>
@@ -109,13 +146,13 @@ import { AuthSession } from '../../core/auth';
             </button>
           </div>
           <div class="fd-search-suggestions">
-            <p class="fd-search-caption">جست‌وجوی مستقیم در</p>
+            <p class="fd-search-caption">{{ siteConfig.header().searchCaption }}</p>
             <div class="fd-search-actions">
               <button type="button" class="fd-btn fd-btn-primary" (click)="runSearch('shop')">
-                جست‌وجو در فروشگاه
+                {{ siteConfig.header().shopSearchLabel }}
               </button>
               <button type="button" class="fd-btn fd-btn-secondary" (click)="runSearch('courses')">
-                جست‌وجو در آکادمی
+                {{ siteConfig.header().coursesSearchLabel }}
               </button>
             </div>
           </div>
@@ -128,6 +165,8 @@ export class PortalHeaderComponent {
   readonly slug = input.required<string>();
   readonly brandName = input<string>('');
   readonly active = input<'home' | 'courses' | 'shop' | 'page'>('home');
+
+  readonly siteConfig = inject(SiteConfigService);
   readonly cart = inject(CartService);
   readonly auth = inject(AuthSession);
   private readonly router = inject(Router);
@@ -136,9 +175,16 @@ export class PortalHeaderComponent {
   readonly searchOpen = signal(false);
   searchText = '';
 
+  readonly activeSlug = computed(() => this.slug() || this.siteConfig.brand().slug);
+  readonly displayBrand = computed(() => this.brandName().trim() || this.siteConfig.brand().name);
+
+  linkFor(item: SiteNavLink): string[] | null {
+    return this.siteConfig.routerLinkFor(this.activeSlug(), item);
+  }
+
   runSearch(target: 'shop' | 'courses'): void {
     const q = this.searchText.trim();
     this.searchOpen.set(false);
-    void this.router.navigate(['/site', this.slug(), target], q ? { queryParams: { q } } : {});
+    void this.router.navigate(['/site', this.activeSlug(), target], q ? { queryParams: { q } } : {});
   }
 }

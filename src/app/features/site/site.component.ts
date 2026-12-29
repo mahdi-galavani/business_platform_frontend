@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { PlatformApi, Row } from '../../core/api';
 import { CartService } from '../../core/cart.service';
 import { ThemeService } from '../../core/theme.service';
+import { SiteConfigService } from '../../domain/site.config';
 import {
   ACADEMY_WORKSHOP_IMAGE,
   EDITORIAL_ARTICLES,
@@ -250,16 +251,34 @@ import { ToastService } from '../../shared/ui/toast.service';
           <section id="contact" class="fd-section fd-section-alt">
             <div class="fd-container fd-contact-grid">
               <div>
-                <span class="fd-kicker">ارتباط با فندق</span>
+                <span class="fd-kicker">ارتباط با {{ brandName() }}</span>
                 <h2>سؤالی درباره انتخاب دوره یا مواد اولیه دارید؟</h2>
                 <p class="fd-muted-text">
-                  تیم مشاوره کارگاه و فروشگاه همه‌روزه از ساعت ۹ تا ۱۸ آماده راهنمایی برای انتخاب ابزار، آرد مناسب یا مسیر آموزشی است.
+                  {{ siteConfig.contact().supportNote }}
                 </p>
                 <div class="fd-contact-meta tabular">
-                  <span>تلفن کارگاه: ۰۲۱-۲۲۳۴۵۶۷۸</span>
+                  <span>تلفن: <a [href]="siteConfig.contact().phoneHref" dir="ltr">{{ siteConfig.contact().phone }}</a></span>
                   <span aria-hidden="true">·</span>
-                  <span dir="ltr">hello&#64;fandogh.ir</span>
+                  <a [href]="'mailto:' + siteConfig.contact().email" dir="ltr">{{ siteConfig.contact().email }}</a>
                 </div>
+                @if (siteConfig.contact().address) {
+                  <p class="fd-contact-address">{{ siteConfig.contact().address }}</p>
+                }
+                @if (siteConfig.activeSocials().length > 0) {
+                  <div class="fd-footer-socials" [attr.aria-label]="siteConfig.footer().socialHeading">
+                    @for (social of siteConfig.activeSocials(); track social.id) {
+                      <a
+                        class="fd-social-link"
+                        [href]="social.url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        [attr.aria-label]="social.label + ' ' + brandName()"
+                        [title]="social.label + (social.handle ? ' · ' + social.handle : '')">
+                        <app-icon [name]="social.id"/>
+                      </a>
+                    }
+                  </div>
+                }
               </div>
               <div class="fd-contact-pages">
                 <span class="fd-kicker">صفحه‌های اطلاع‌رسانی</span>
@@ -300,6 +319,7 @@ export class SiteComponent {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   private readonly theme = inject(ThemeService);
+  readonly siteConfig = inject(SiteConfigService);
   readonly cart = inject(CartService);
   private readonly toast = inject(ToastService);
 
@@ -316,7 +336,7 @@ export class SiteComponent {
   private request = 0;
 
   brandName(): string {
-    return String(this.site()?.['displayName'] ?? 'فندق');
+    return String(this.site()?.['displayName'] ?? this.siteConfig.brand().name);
   }
 
   content(): string {

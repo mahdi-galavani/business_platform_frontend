@@ -4,10 +4,12 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from 
 import { AppComponent } from './app/layout/app.component';
 import { routes } from './app/app.routes';
 import { authInterceptor } from './app/core/auth';
+import { provideDomainRepositories } from './app/domain/providers';
 
 bootstrapApplication(AppComponent, {
   providers: [
     provideHttpClient(withInterceptors([authInterceptor])),
+    provideDomainRepositories(),
     provideRouter(
       routes,
       withComponentInputBinding(),

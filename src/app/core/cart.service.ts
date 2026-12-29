@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { OrderItem } from '../domain/models/commerce.models';
 
 export interface CartItem {
   id: string;
@@ -14,6 +15,7 @@ export interface CartItem {
 
 const CART_KEY = 'fandogh.cart.v1';
 const WISHLIST_KEY = 'fandogh.wishlist.v1';
+const COUPON_KEY = 'fandogh.coupon.v1';
 export const FREE_SHIPPING_THRESHOLD = 1800000;
 export const STANDARD_SHIPPING_FEE = 85000;
 
@@ -21,6 +23,7 @@ export const STANDARD_SHIPPING_FEE = 85000;
 export class CartService {
   readonly items = signal<CartItem[]>(this.loadCart());
   readonly wishlist = signal<string[]>(this.loadWishlist());
+  readonly appliedCoupon = signal<string>(this.loadCoupon());
   readonly drawerOpen = signal<boolean>(false);
 
   readonly itemCount = computed(() =>
@@ -86,6 +89,34 @@ export class CartService {
   clear(): void {
     this.items.set([]);
     this.saveCart([]);
+    this.setCoupon('');
+  }
+
+  setCoupon(code: string): void {
+    const normalized = code.trim().toUpperCase();
+    this.appliedCoupon.set(normalized);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        if (normalized) localStorage.setItem(COUPON_KEY, normalized);
+        else localStorage.removeItem(COUPON_KEY);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  toOrderItems(): OrderItem[] {
+    return this.items().map(item => ({
+      productId: item.id,
+      name: item.name,
+      category: item.category,
+      variant: item.variant,
+      unitPrice: item.price,
+      oldPrice: item.oldPrice,
+      quantity: item.quantity,
+      lineTotal: item.price * item.quantity,
+      image: item.image
+    }));
   }
 
   toggleWishlist(id: string): boolean {
@@ -148,6 +179,14 @@ export class CartService {
       if (typeof localStorage !== 'undefined') localStorage.setItem(WISHLIST_KEY, JSON.stringify(ids));
     } catch {
       // ignore
+    }
+  }
+
+  private loadCoupon(): string {
+    try {
+      return typeof localStorage !== 'undefined' ? localStorage.getItem(COUPON_KEY) ?? '' : '';
+    } catch {
+      return '';
     }
   }
 }

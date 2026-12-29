@@ -48,7 +48,7 @@ import { formatJalaliValue } from '../../shared/date/jalali';
             <span class="eyebrow">خریدهای من</span>
             <h2>سفارش‌های اخیر</h2>
           </div>
-          <a class="quiet-btn" routerLink="/workspace/commerce">همه سفارش‌ها</a>
+          <a class="quiet-btn" routerLink="/site/fandoq/orders">پیگیری سفارش‌ها</a>
         </div>
         @if (orders().length) {
           <div class="account-orders">
@@ -66,8 +66,8 @@ import { formatJalaliValue } from '../../shared/date/jalali';
           </div>
         } @else {
           <div class="account-empty">
-            <p>هنوز سفارشی ثبت نشده است.</p>
-            <a routerLink="/site/fandoq/shop">مشاهده فروشگاه ←</a>
+            <p>هنوز سفارشی در حساب سرور ثبت نشده است.</p>
+            <a routerLink="/site/fandoq/orders">مشاهده و پیگیری سفارش‌های فروشگاه ←</a>
           </div>
         }
       </section>

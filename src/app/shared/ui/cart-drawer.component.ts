@@ -1,13 +1,12 @@
-import { Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { CartService, FREE_SHIPPING_THRESHOLD } from '../../core/cart.service';
+import { DOMAIN_CONFIG } from '../../domain/config';
 import { IconComponent } from './icon.component';
-import { ToastService } from './toast.service';
 
 @Component({
   selector: 'app-cart-drawer',
-  imports: [RouterLink, FormsModule, IconComponent],
+  imports: [RouterLink, IconComponent],
   template: `
     @if (cart.drawerOpen()) {
       <div class="fd-drawer-scrim" (click)="close()">
@@ -29,66 +28,17 @@ import { ToastService } from './toast.service';
             </button>
           </div>
 
-          @if (orderNumber(); as code) {
-            <div class="fd-checkout-success">
-              <div class="fd-success-icon">
-                <app-icon name="check"/>
-              </div>
-              <h3>سفارش شما ثبت شد</h3>
-              <p class="fd-muted-text">
-                کد پیگیری سفارش: <strong class="tabular" dir="ltr">#{{ code }}</strong>
-              </p>
-              <p class="fd-muted-text">
-                جزئیات فاکتور و وضعیت ارسال از طریق حساب کاربری قابل پیگیری است.
-              </p>
-              <div class="fd-checkout-actions">
-                <a class="fd-btn fd-btn-primary fd-btn-block" routerLink="/account" (click)="close()">
-                  پیگیری در حساب کاربری
-                </a>
-                <button type="button" class="fd-btn fd-btn-secondary fd-btn-block" (click)="resetOrder()">
-                  ادامه خرید
-                </button>
-              </div>
-            </div>
-          } @else if (checkoutStep()) {
-            <form class="fd-checkout-form" (ngSubmit)="confirmOrder()">
-              <div class="fd-checkout-banner">
-                <strong>تکمیل اطلاعات ارسال</strong>
-                <span class="tabular">مبلغ قابل پرداخت: {{ money(cart.total()) }} تومان</span>
-              </div>
-              <label>
-                نام و نام خانوادگی
-                <input name="fullName" required [(ngModel)]="customerName" placeholder="مثلاً سارا مرادی">
-              </label>
-              <label>
-                شماره تماس
-                <input name="phone" required dir="ltr" [(ngModel)]="customerPhone" placeholder="09120000000">
-              </label>
-              <label>
-                نشانی ارسال
-                <textarea name="address" rows="3" required [(ngModel)]="customerAddress" placeholder="شهر، خیابان، پلاک، واحد"></textarea>
-              </label>
-              <label>
-                کد پستی
-                <input name="postal" dir="ltr" [(ngModel)]="customerPostal" placeholder="1234567890">
-              </label>
-              <div class="fd-drawer-actions">
-                <button type="submit" class="fd-btn fd-btn-primary fd-btn-block">
-                  ثبت نهایی سفارش
-                </button>
-                <button type="button" class="fd-btn fd-btn-secondary fd-btn-block" (click)="checkoutStep.set(false)">
-                  بازگشت به سبد
-                </button>
-              </div>
-            </form>
-          } @else if (cart.items().length === 0) {
+          @if (cart.items().length === 0) {
             <div class="fd-drawer-empty">
               <app-icon name="bag"/>
               <h3>سبد خرید شما خالی است</h3>
               <p>مواد اولیه، ابزارهای قنادی یا فایل‌های آموزشی را به سبد اضافه کنید.</p>
-              <button type="button" class="fd-btn fd-btn-primary" (click)="close()">
+              <a class="fd-btn fd-btn-primary" [routerLink]="['/site', activeSlug(), 'shop']" (click)="close()">
                 مرور محصولات
-              </button>
+              </a>
+              <a class="fd-drawer-account-link" [routerLink]="['/site', activeSlug(), 'orders']" (click)="close()">
+                پیگیری سفارش‌های قبلی
+              </a>
             </div>
           } @else {
             <div class="fd-shipping-meter">
@@ -163,18 +113,18 @@ import { ToastService } from './toast.service';
                 </div>
               }
               <div class="fd-summary-row">
-                <span>هزینه ارسال</span>
+                <span>هزینه ارسال پایه</span>
                 <span class="tabular">{{ cart.shippingFee() === 0 ? 'رایگان' : money(cart.shippingFee()) + ' تومان' }}</span>
               </div>
               <div class="fd-summary-total">
-                <span>مبلغ نهایی</span>
+                <span>مبلغ برآوردی</span>
                 <strong class="tabular">{{ money(cart.total()) }} <small>تومان</small></strong>
               </div>
-              <button type="button" class="fd-btn fd-btn-primary fd-btn-block" (click)="checkoutStep.set(true)">
+              <button type="button" class="fd-btn fd-btn-primary fd-btn-block" (click)="goToCheckout()">
                 ادامه و تکمیل خرید
               </button>
-              <a class="fd-drawer-account-link" routerLink="/account" (click)="close()">
-                ورود برای ثبت با حساب کاربری
+              <a class="fd-drawer-account-link" [routerLink]="['/site', activeSlug(), 'orders']" (click)="close()">
+                پیگیری سفارش‌های ثبت‌شده
               </a>
             </div>
           }
@@ -185,37 +135,25 @@ import { ToastService } from './toast.service';
 })
 export class CartDrawerComponent {
   readonly cart = inject(CartService);
-  private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
   readonly freeThreshold = FREE_SHIPPING_THRESHOLD;
 
-  readonly checkoutStep = signal(false);
-  readonly orderNumber = signal<string | null>(null);
-
-  customerName = '';
-  customerPhone = '';
-  customerAddress = '';
-  customerPostal = '';
+  activeSlug(): string {
+    const match = /^\/site\/([^/?#]+)/.exec(this.router.url);
+    return match ? decodeURIComponent(match[1]) : DOMAIN_CONFIG.defaultSiteSlug;
+  }
 
   money(value: number): string {
     return value.toLocaleString('fa-IR');
   }
 
-  confirmOrder(): void {
-    if (!this.customerName.trim() || !this.customerPhone.trim() || !this.customerAddress.trim()) return;
-    const num = 'FDG-' + Math.floor(1000 + Math.random() * 9000);
-    this.orderNumber.set(num);
-    this.checkoutStep.set(false);
-    this.cart.clear();
-    this.toast.show('سفارش شما با موفقیت ثبت شد.');
-  }
-
-  resetOrder(): void {
-    this.orderNumber.set(null);
+  goToCheckout(): void {
+    const slug = this.activeSlug();
     this.close();
+    this.router.navigate(['/site', slug, 'checkout']);
   }
 
   close(): void {
-    this.checkoutStep.set(false);
     this.cart.closeDrawer();
   }
 }

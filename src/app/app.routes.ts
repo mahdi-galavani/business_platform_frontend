@@ -16,6 +16,9 @@ export const routes: Routes = [
   { path: 'site/:slug', loadComponent: () => import('./features/site/site.component').then(m => m.SiteComponent) },
   { path: 'site/:slug/shop', loadComponent: () => import('./features/site/shop.component').then(m => m.ShopComponent) },
   { path: 'site/:slug/courses', loadComponent: () => import('./features/site/courses.component').then(m => m.CoursesComponent) },
+  { path: 'site/:slug/checkout', loadComponent: () => import('./features/checkout/checkout.component').then(m => m.CheckoutComponent) },
+  { path: 'site/:slug/checkout/result', loadComponent: () => import('./features/checkout/checkout-result.component').then(m => m.CheckoutResultComponent) },
+  { path: 'site/:slug/orders', loadComponent: () => import('./features/orders/orders.component').then(m => m.OrdersComponent) },
   { path: 'site/:slug/cart', canActivate: [requireAuth], loadComponent: () => import('./features/site/cart.component').then(m => m.CartComponent) },
   { path: 'site/:slug/:page', loadComponent: () => import('./features/site/site.component').then(m => m.SiteComponent) },
   { path: '**', redirectTo: '' }
