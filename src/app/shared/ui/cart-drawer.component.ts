@@ -42,7 +42,7 @@ import { ToastService } from './toast.service';
                 جزئیات فاکتور و وضعیت ارسال از طریق حساب کاربری قابل پیگیری است.
               </p>
               <div class="fd-checkout-actions">
-                <a class="fd-btn fd-btn-primary fd-btn-block" routerLink="/login" [queryParams]="{ returnUrl: '/account' }" (click)="close()">
+                <a class="fd-btn fd-btn-primary fd-btn-block" routerLink="/account" (click)="close()">
                   پیگیری در حساب کاربری
                 </a>
                 <button type="button" class="fd-btn fd-btn-secondary fd-btn-block" (click)="resetOrder()">
@@ -173,7 +173,7 @@ import { ToastService } from './toast.service';
               <button type="button" class="fd-btn fd-btn-primary fd-btn-block" (click)="checkoutStep.set(true)">
                 ادامه و تکمیل خرید
               </button>
-              <a class="fd-drawer-account-link" routerLink="/login" [queryParams]="{ returnUrl: '/account' }" (click)="close()">
+              <a class="fd-drawer-account-link" routerLink="/account" (click)="close()">
                 ورود برای ثبت با حساب کاربری
               </a>
             </div>

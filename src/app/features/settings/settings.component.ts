@@ -79,7 +79,7 @@ export class SettingsComponent {
   private readonly api = inject(PlatformApi);
   private readonly theme = inject(ThemeService);
 
-  readonly activeTab = signal<'appearance' | 'branding'>('appearance');
+  readonly activeTab = signal<'appearance' | 'branding'>('branding');
   form: Record<string, string> = {};
   readonly loaded = signal(false);
   readonly busy = signal(false);
@@ -90,9 +90,7 @@ export class SettingsComponent {
     effect(() => {
       const t = this.tab();
       untracked(() => {
-        if (t === 'branding' || t === 'appearance') {
-          this.activeTab.set(t);
-        }
+        this.activeTab.set(t === 'appearance' ? 'appearance' : 'branding');
       });
     });
     this.load();

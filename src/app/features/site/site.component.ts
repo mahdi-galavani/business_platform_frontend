@@ -277,7 +277,7 @@ import { ToastService } from '../../shared/ui/toast.service';
                     <span>راهنمای خرید و ارسال فروشگاه</span>
                     <app-icon name="arrowLeft"/>
                   </a>
-                  <a class="fd-page-link-row" routerLink="/login" [queryParams]="{ returnUrl: '/account' }">
+                  <a class="fd-page-link-row" routerLink="/account">
                     <span>ورود به حساب کاربری و پیگیری سفارش</span>
                     <app-icon name="arrowLeft"/>
                   </a>

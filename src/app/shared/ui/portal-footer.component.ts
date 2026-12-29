@@ -34,9 +34,9 @@ import { ToastService } from './toast.service';
           <div>
             <h3 class="fd-footer-heading">حساب و مدیریت</h3>
             <ul class="fd-footer-links">
-              <li><a routerLink="/login" [queryParams]="{ returnUrl: '/account' }">حساب کاربری هنرجو</a></li>
-              <li><a routerLink="/login" [queryParams]="{ returnUrl: '/admin' }">ورود به داشبورد مدیریت</a></li>
-              <li><a routerLink="/login" [queryParams]="{ returnUrl: '/settings' }">تنظیمات ظاهر و تم‌ها</a></li>
+              <li><a routerLink="/account">حساب کاربری هنرجو</a></li>
+              <li><a routerLink="/admin">ورود به داشبورد مدیریت</a></li>
+              <li><a routerLink="/settings/themes">تنظیمات ظاهر و تم‌ها</a></li>
               <li><a [routerLink]="['/site', slug()]" fragment="contact">پشتیبانی و ارتباط</a></li>
             </ul>
           </div>

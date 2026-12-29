@@ -61,13 +61,15 @@ export const authInterceptor = (request: import('@angular/common/http').HttpRequ
 export const requireAuth: CanActivateFn = (_route, state) => {
     const auth = inject(AuthSession);
     if (auth.authenticated()) return true;
-    void inject(Router).navigate(['/login'], {queryParams: {returnUrl: state.url}});
-    return false;
+    return inject(Router).createUrlTree(['/login'], {queryParams: {returnUrl: state.url}});
 };
 
-export const redirectAuthenticated: CanActivateFn = () => {
+export const redirectAuthenticated: CanActivateFn = (route) => {
     const auth = inject(AuthSession);
     if (!auth.authenticated()) return true;
-    void inject(Router).navigateByUrl('/');
-    return false;
+    const rawTarget = route.queryParamMap.get('returnUrl') ?? '';
+    const safeTarget = rawTarget.startsWith('/') && !rawTarget.startsWith('//') && !rawTarget.startsWith('/login')
+        ? rawTarget
+        : '/admin';
+    return inject(Router).parseUrl(safeTarget);
 };

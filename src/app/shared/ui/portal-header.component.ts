@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from './icon.component';
 import { CartService } from '../../core/cart.service';
+import { AuthSession } from '../../core/auth';
 
 @Component({
   selector: 'app-portal-header',
@@ -44,9 +45,9 @@ import { CartService } from '../../core/cart.service';
             }
           </button>
 
-          <a class="fd-account-link" routerLink="/login" [queryParams]="{ returnUrl: '/account' }">
+          <a class="fd-account-link" routerLink="/account">
             <app-icon name="user"/>
-            <span>حساب کاربری</span>
+            <span>{{ auth.authenticated() ? 'حساب کاربری' : 'ورود به حساب' }}</span>
           </a>
 
           <button
@@ -81,8 +82,8 @@ import { CartService } from '../../core/cart.service';
             <a [routerLink]="['/site', slug()]" fragment="contact" (click)="mobileOpen.set(false)">تماس و ارتباط</a>
           </nav>
           <div class="fd-mobile-menu-foot">
-            <a class="fd-btn fd-btn-primary fd-btn-block" routerLink="/login" [queryParams]="{ returnUrl: '/account' }" (click)="mobileOpen.set(false)">
-              ورود به حساب کاربری
+            <a class="fd-btn fd-btn-primary fd-btn-block" routerLink="/account" (click)="mobileOpen.set(false)">
+              {{ auth.authenticated() ? 'حساب کاربری' : 'ورود به حساب کاربری' }}
             </a>
             <button type="button" class="fd-btn fd-btn-secondary fd-btn-block" (click)="mobileOpen.set(false); cart.openDrawer()">
               سبد خرید ({{ cart.itemCount().toLocaleString('fa-IR') }})
@@ -128,6 +129,7 @@ export class PortalHeaderComponent {
   readonly brandName = input<string>('');
   readonly active = input<'home' | 'courses' | 'shop' | 'page'>('home');
   readonly cart = inject(CartService);
+  readonly auth = inject(AuthSession);
   private readonly router = inject(Router);
 
   readonly mobileOpen = signal(false);

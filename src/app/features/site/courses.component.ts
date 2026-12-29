@@ -177,7 +177,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
               پس از ثبت‌نام، تمامی ویدئوها، جزوه‌های درصدبندی و ارتباط مستقیم با مدرس در حساب کاربری در دسترس است.
             </p>
           </div>
-          <a class="fd-btn fd-btn-primary" routerLink="/login" [queryParams]="{ returnUrl: '/workspace/academy' }">
+          <a class="fd-btn fd-btn-primary" routerLink="/workspace/academy">
             ورود به آکادمی من
             <app-icon name="arrowLeft"/>
           </a>
@@ -240,7 +240,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
               </div>
 
               <div class="fd-purchase-row">
-                <a class="fd-btn fd-btn-primary fd-buy-cta" routerLink="/login" [queryParams]="{ returnUrl: '/workspace/academy' }">
+                <a class="fd-btn fd-btn-primary fd-buy-cta" routerLink="/workspace/academy">
                   ورود و ثبت‌نام در دوره
                   <app-icon name="arrowLeft"/>
                 </a>

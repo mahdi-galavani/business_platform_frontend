@@ -63,7 +63,6 @@ export class AppComponent {
 
   active(key: string): boolean {
     const p = this.cleanPath();
-    if (key === 'settings' && p.startsWith('/settings')) return true;
     return p === linkFor(key);
   }
 

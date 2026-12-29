@@ -33,7 +33,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
             <form class="login-form" (ngSubmit)="submit()" #form="ngForm" novalidate>
               <div class="login-field">
                 <label for="login-username">نام کاربری</label>
-                <div class="login-input-wrap">
+                <div class="login-input-wrap" dir="ltr">
                   <span class="login-input-icon" aria-hidden="true">
                     <app-icon name="user"/>
                   </span>
@@ -43,14 +43,13 @@ import { IconComponent } from '../../shared/ui/icon.component';
                     [(ngModel)]="username"
                     required
                     autocomplete="username"
-                    placeholder="username"
-                    dir="ltr">
+                    placeholder="username">
                 </div>
               </div>
 
               <div class="login-field">
                 <label for="login-password">گذرواژه</label>
-                <div class="login-input-wrap">
+                <div class="login-input-wrap is-password" dir="ltr">
                   <span class="login-input-icon" aria-hidden="true">
                     <app-icon name="lock"/>
                   </span>
@@ -61,8 +60,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
                     required
                     [type]="showPassword() ? 'text' : 'password'"
                     autocomplete="current-password"
-                    placeholder="••••••••"
-                    dir="ltr">
+                    placeholder="••••••••">
                   <button
                     type="button"
                     class="login-eye-btn"
@@ -139,7 +137,8 @@ export class LoginComponent {
       .subscribe({
         next: () => {
           const target = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/admin';
-          void this.router.navigateByUrl(target.startsWith('/') && !target.startsWith('//') ? target : '/admin');
+          const safe = target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/login') ? target : '/admin';
+          void this.router.navigateByUrl(safe);
         },
         error: error => {
           this.error.set(errorMessage(error));
