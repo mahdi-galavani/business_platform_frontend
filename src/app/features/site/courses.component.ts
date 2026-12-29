@@ -53,25 +53,34 @@ import { IconComponent } from '../../shared/ui/icon.component';
           </div>
 
           <div class="fd-toolbar-controls">
-            <label class="fd-search-field">
-              <app-icon name="search"/>
+            <div class="fd-search-field" role="search">
+              <app-icon class="fd-search-icon" name="search"/>
               <input
                 type="search"
                 aria-label="جست‌وجو در دوره‌ها"
                 placeholder="عنوان دوره یا مدرس…"
                 [value]="query()"
                 (input)="query.set($any($event.target).value)">
-            </label>
+              @if (query().trim()) {
+                <button
+                  type="button"
+                  class="fd-search-clear"
+                  aria-label="پاک کردن جست‌وجو"
+                  (click)="query.set('')">
+                  <app-icon name="close"/>
+                </button>
+              }
+            </div>
 
-            <label class="fd-select-field">
-              <span class="sr-only">مرتب‌سازی</span>
-              <select [value]="sort()" (change)="sort.set($any($event.target).value)">
+            <div class="fd-select-field">
+              <label class="sr-only" for="courses-sort">مرتب‌سازی</label>
+              <select id="courses-sort" [value]="sort()" (change)="sort.set($any($event.target).value)">
                 <option value="featured">پیشنهاد آکادمی</option>
                 <option value="low">کمترین شهریه</option>
                 <option value="high">بیشترین شهریه</option>
                 <option value="rating">بالاترین امتیاز</option>
               </select>
-            </label>
+            </div>
           </div>
         </div>
 

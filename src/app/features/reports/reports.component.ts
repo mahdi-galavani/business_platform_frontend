@@ -2,11 +2,13 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PlatformApi, Report, Row, errorMessage } from '../../core/api';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { JalaliDatePickerComponent } from '../../shared/ui/jalali-date-picker.component';
+import { formatJalaliValue } from '../../shared/date/jalali';
 import { display, label } from '../../shared/formatting/labels';
 
 @Component({
   selector: 'app-reports',
-  imports: [FormsModule, IconComponent],
+  imports: [FormsModule, IconComponent, JalaliDatePickerComponent],
   templateUrl: './reports.component.html'
 })
 export class ReportsComponent {
@@ -18,6 +20,7 @@ export class ReportsComponent {
   to = '';
   display = display;
   label = label;
+  formatDate = (value: unknown) => formatJalaliValue(value, 'date');
   categories: { key: keyof Report; label: string }[] = [
     { key: 'sales', label: 'فروش' }, { key: 'purchases', label: 'خرید' },
     { key: 'enrollments', label: 'ثبت‌نام آموزشی' }, { key: 'profiles', label: 'پرونده‌ها' },

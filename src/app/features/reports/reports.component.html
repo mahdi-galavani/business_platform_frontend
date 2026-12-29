@@ -4,13 +4,19 @@
 </div>
 <section class="panel">
   <form class="filter-form" (ngSubmit)="load()">
-    <label>از تاریخ<input type="date" name="from" [(ngModel)]="from"></label>
-    <label>تا تاریخ<input type="date" name="to" [(ngModel)]="to"></label>
+    <div class="jdp-field">
+      <label for="report-from">از تاریخ</label>
+      <app-jalali-date-picker inputId="report-from" name="from" [(ngModel)]="from"/>
+    </div>
+    <div class="jdp-field">
+      <label for="report-to">تا تاریخ</label>
+      <app-jalali-date-picker inputId="report-to" name="to" [(ngModel)]="to"/>
+    </div>
     <button class="primary-btn" [disabled]="loading()"><app-icon name="chart"/> دریافت گزارش</button>
   </form>
   @if (error()) { <div class="notice" role="alert">{{ error() }}</div> }
   @if (data(); as report) {
-    <p class="muted">بازه {{ report.from }} تا {{ report.to }} بر اساس UTC</p>
+    <p class="muted tabular">بازه {{ formatDate(report.from) }} تا {{ formatDate(report.to) }}</p>
   }
 </section>
 <div class="report-grid">

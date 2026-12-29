@@ -1,3 +1,5 @@
+import { formatJalaliValue } from '../date/jalali';
+
 export const labels: Record<string, string> = {
   id: 'شناسه', name: 'نام', title: 'عنوان', sku: 'کد کالا', unit: 'واحد', price: 'قیمت',
   currency: 'ارز', active: 'فعال', status: 'وضعیت', createdAt: 'زمان ایجاد', updatedAt: 'آخرین تغییر',
@@ -22,9 +24,8 @@ export function display(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—';
   if (typeof value === 'boolean') return value ? 'بله' : 'خیر';
   if (typeof value === 'number') return value.toLocaleString('fa-IR');
-  if (typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value)) {
-    const date = new Date(value);
-    if (!Number.isNaN(date.getTime())) return new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  if (typeof value === 'string' && (/^\d{4}-\d\d-\d\d$/.test(value.trim()) || /^\d{4}-\d\d-\d\dT/.test(value.trim()))) {
+    return formatJalaliValue(value);
   }
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }

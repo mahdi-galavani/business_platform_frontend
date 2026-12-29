@@ -7,11 +7,17 @@ import { PlatformApi, Row, errorMessage } from '../../core/api';
 import { Action, catalog, crossLinks, Field, relatedPaths, Resource } from '../../core/catalog';
 import { display, label } from '../../shared/formatting/labels';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { JalaliDatePickerComponent } from '../../shared/ui/jalali-date-picker.component';
+import {
+  jalaliDateTimeToLocalIso,
+  localDateTimeToUtcIso,
+  parseDateTimeToLocal
+} from '../../shared/date/jalali';
 import { ReportsComponent } from '../reports/reports.component';
 import { MarkdownComponent } from '../../shared/ui/markdown.component';
 
 @Component({
-  imports: [FormsModule, KeyValuePipe, IconComponent, ReportsComponent, MarkdownComponent],
+  imports: [FormsModule, KeyValuePipe, IconComponent, JalaliDatePickerComponent, ReportsComponent, MarkdownComponent],
   templateUrl: './workspace.component.html'
 })
 export class WorkspaceComponent {
@@ -147,10 +153,8 @@ export class WorkspaceComponent {
     }
   }
   private localTime(value: string) {
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return '';
-    const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-    return local.toISOString().slice(0, 16);
+    const dt = parseDateTimeToLocal(value);
+    return dt ? jalaliDateTimeToLocalIso(dt) : '';
   }
   close() { if (this.busy()) return; this.formVersion++; this.preparing.set(false); this.action.set(null); }
   submit() {
@@ -175,7 +179,11 @@ export class WorkspaceComponent {
           const value = Number(raw);
           if (!Number.isFinite(value)) throw new Error('عدد معتبر وارد کنید.');
           body[field.key] = value;
-        } else if (field.type === 'time') body[field.key] = new Date(String(raw)).toISOString();
+        } else if (field.type === 'time') {
+          const iso = localDateTimeToUtcIso(String(raw));
+          if (!iso) throw new Error('تاریخ و ساعت معتبر وارد کنید.');
+          body[field.key] = iso;
+        }
         else body[field.key] = raw;
       }
     } catch (e) { this.formError.set(e instanceof SyntaxError ? 'ساختار JSON معتبر نیست.' : e instanceof Error ? e.message : 'ورودی معتبر نیست.'); return; }

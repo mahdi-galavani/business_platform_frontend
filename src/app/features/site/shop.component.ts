@@ -56,40 +56,64 @@ import { ToastService } from '../../shared/ui/toast.service';
           </div>
 
           <div class="fd-toolbar-controls">
-            <label class="fd-search-field">
-              <app-icon name="search"/>
+            <div class="fd-search-field" role="search">
+              <app-icon class="fd-search-icon" name="search"/>
               <input
                 type="search"
                 aria-label="جست‌وجو در محصولات"
                 placeholder="نام کالا یا کاربرد…"
                 [value]="query()"
                 (input)="query.set($any($event.target).value)">
-            </label>
+              @if (query().trim()) {
+                <button
+                  type="button"
+                  class="fd-search-clear"
+                  aria-label="پاک کردن جست‌وجو"
+                  (click)="query.set('')">
+                  <app-icon name="close"/>
+                </button>
+              }
+            </div>
 
-            <label class="fd-select-field">
-              <span class="sr-only">مرتب‌سازی</span>
-              <select [value]="sort()" (change)="sort.set($any($event.target).value)">
+            <div class="fd-select-field">
+              <label class="sr-only" for="shop-sort">مرتب‌سازی</label>
+              <select id="shop-sort" [value]="sort()" (change)="sort.set($any($event.target).value)">
                 <option value="featured">پیشنهاد کارگاه</option>
                 <option value="low">ارزان‌ترین</option>
                 <option value="high">گران‌ترین</option>
                 <option value="rating">محبوب‌ترین</option>
               </select>
-            </label>
+            </div>
 
             <button
               type="button"
               class="fd-btn fd-btn-secondary fd-filter-toggle"
               (click)="mobileFilterOpen.set(true)">
-              <app-icon name="filter"/> فیلتر
+              <app-icon name="filter"/>
+              <span>فیلتر</span>
+              @if (activeFilterCount() > 0) {
+                <span class="fd-filter-count tabular">{{ activeFilterCount().toLocaleString('fa-IR') }}</span>
+              }
             </button>
           </div>
         </div>
 
+        @if (mobileFilterOpen()) {
+          <button
+            type="button"
+            class="fd-filter-scrim"
+            aria-label="بستن پنل فیلتر"
+            (click)="mobileFilterOpen.set(false)"></button>
+        }
+
         <div class="fd-catalog-layout">
           <!-- Sidebar filters -->
-          <aside class="fd-sidebar-filters" [class.is-open]="mobileFilterOpen()">
+          <aside class="fd-sidebar-filters" [class.is-open]="mobileFilterOpen()" aria-label="فیلترهای فروشگاه">
             <div class="fd-filter-head">
               <strong>فیلترها</strong>
+              @if (hasFilters()) {
+                <button type="button" class="fd-filter-reset-link" (click)="resetFilters()">پاک‌کردن همه</button>
+              }
               <button type="button" class="fd-icon-action fd-mobile-close-filter" aria-label="بستن فیلتر" (click)="mobileFilterOpen.set(false)">
                 <app-icon name="close"/>
               </button>
@@ -99,19 +123,20 @@ import { ToastService } from '../../shared/ui/toast.service';
               <span class="fd-filter-label">وضعیت و پیشنهاد</span>
               <label class="fd-check-row">
                 <input type="checkbox" [checked]="onlyInStock()" (change)="onlyInStock.set(!onlyInStock())">
-                فقط کالاهای موجود
+                <span>فقط کالاهای موجود</span>
               </label>
               <label class="fd-check-row">
                 <input type="checkbox" [checked]="onlyDiscounted()" (change)="onlyDiscounted.set(!onlyDiscounted())">
-                پیشنهادهای تخفیف‌دار
+                <span>پیشنهادهای تخفیف‌دار</span>
               </label>
               <label class="fd-check-row">
                 <input type="checkbox" [checked]="onlyWishlisted()" (change)="onlyWishlisted.set(!onlyWishlisted())">
-                علاقه‌مندی‌های من ({{ cart.wishlist().length.toLocaleString('fa-IR') }})
+                <span>علاقه‌مندی‌های من</span>
+                <small class="fd-check-count tabular">{{ cart.wishlist().length.toLocaleString('fa-IR') }}</small>
               </label>
             </div>
 
-            <div class="fd-filter-group">
+            <div class="fd-filter-group fd-filter-group-border">
               <span class="fd-filter-label">دسته‌بندی‌ها</span>
               <button
                 type="button"
@@ -132,16 +157,47 @@ import { ToastService } from '../../shared/ui/toast.service';
                 </button>
               }
             </div>
-
-            @if (hasFilters()) {
-              <button type="button" class="fd-btn fd-btn-secondary fd-btn-block" (click)="resetFilters()">
-                پاک‌کردن فیلترها
-              </button>
-            }
           </aside>
 
           <!-- Product Grid -->
           <section class="fd-catalog-grid-wrap" aria-label="فهرست محصولات">
+            @if (hasFilters()) {
+              <div class="fd-active-filters" aria-live="polite">
+                <span class="fd-active-summary tabular">
+                  نمایش {{ filtered().length.toLocaleString('fa-IR') }} نتیجه
+                </span>
+                @if (category() !== 'همه') {
+                  <button type="button" class="fd-active-chip" (click)="category.set('همه')">
+                    <span>{{ category() }}</span>
+                    <app-icon name="close"/>
+                  </button>
+                }
+                @if (query().trim()) {
+                  <button type="button" class="fd-active-chip" (click)="query.set('')">
+                    <span>«{{ query().trim() }}»</span>
+                    <app-icon name="close"/>
+                  </button>
+                }
+                @if (onlyInStock()) {
+                  <button type="button" class="fd-active-chip" (click)="onlyInStock.set(false)">
+                    <span>موجود</span>
+                    <app-icon name="close"/>
+                  </button>
+                }
+                @if (onlyDiscounted()) {
+                  <button type="button" class="fd-active-chip" (click)="onlyDiscounted.set(false)">
+                    <span>تخفیف‌دار</span>
+                    <app-icon name="close"/>
+                  </button>
+                }
+                @if (onlyWishlisted()) {
+                  <button type="button" class="fd-active-chip" (click)="onlyWishlisted.set(false)">
+                    <span>علاقه‌مندی‌ها</span>
+                    <app-icon name="close"/>
+                  </button>
+                }
+              </div>
+            }
             <div class="fd-product-grid">
               @for (product of filtered(); track product.id) {
                 <article class="fd-product-card">
@@ -360,6 +416,16 @@ export class ShopComponent {
     this.onlyInStock() ||
     this.onlyWishlisted()
   );
+
+  readonly activeFilterCount = computed(() => {
+    let count = 0;
+    if (this.category() !== 'همه') count++;
+    if (this.query().trim()) count++;
+    if (this.onlyDiscounted()) count++;
+    if (this.onlyInStock()) count++;
+    if (this.onlyWishlisted()) count++;
+    return count;
+  });
 
   readonly filtered = computed(() => {
     const q = this.query().trim().toLocaleLowerCase('fa');

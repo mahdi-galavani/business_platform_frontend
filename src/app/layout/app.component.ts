@@ -8,6 +8,7 @@ import { ToastHostComponent } from '../shared/ui/toast-host.component';
 import { groups, linkFor } from './navigation';
 import { AuthSession } from '../core/auth';
 import { ThemeService } from '../core/theme.service';
+import { formatJalaliLong, todayJalali } from '../shared/date/jalali';
 
 @Component({
   selector: 'app-root',
@@ -73,10 +74,5 @@ export class AppComponent {
     void this.router.navigateByUrl(linkFor(key));
   }
 
-  readonly date = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  }).format(new Date());
+  readonly date = formatJalaliLong(todayJalali(), true);
 }

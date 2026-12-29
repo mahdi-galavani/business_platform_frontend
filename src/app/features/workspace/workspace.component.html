@@ -124,30 +124,42 @@
       <form (ngSubmit)="submit()">
         <div class="form-grid">
           @for (field of a.fields; track field.key) {
-            <label [class.full-field]="field.type === 'long' || field.type === 'json'">
-              <span>{{ field.label }} @if (field.optional) { <small class="muted">اختیاری</small> }</span>
-              @switch (field.type) {
-                @case ('bool') {
-                  <span class="check-field"><input type="checkbox" [name]="field.key" [ngModel]="fieldValue(field)" (ngModelChange)="setValue(field, $event)"> فعال</span>
+            @if (field.type === 'date' || field.type === 'time') {
+              <div class="form-field">
+                <label [attr.for]="'wf-' + field.key">{{ field.label }} @if (field.optional) { <small class="muted">اختیاری</small> }</label>
+                <app-jalali-date-picker
+                  [inputId]="'wf-' + field.key"
+                  [mode]="field.type === 'time' ? 'datetime' : 'date'"
+                  [name]="field.key"
+                  [ngModel]="fieldValue(field)"
+                  (ngModelChange)="setValue(field, $event)"/>
+              </div>
+            } @else {
+              <label [class.full-field]="field.type === 'long' || field.type === 'json'">
+                <span>{{ field.label }} @if (field.optional) { <small class="muted">اختیاری</small> }</span>
+                @switch (field.type) {
+                  @case ('bool') {
+                    <span class="check-field"><input type="checkbox" [name]="field.key" [ngModel]="fieldValue(field)" (ngModelChange)="setValue(field, $event)"> فعال</span>
+                  }
+                  @case ('choice') {
+                    <select [name]="field.key" [ngModel]="fieldValue(field)" (ngModelChange)="setValue(field, $event)">
+                      @for (option of field.options; track option) { <option [value]="option">{{ option }}</option> }
+                    </select>
+                  }
+                  @case ('long') {
+                    <textarea rows="4" [name]="field.key" [ngModel]="fieldValue(field)" (ngModelChange)="setValue(field, $event)"></textarea>
+                  }
+                  @case ('json') {
+                    <textarea dir="ltr" class="code-input" rows="4" [name]="field.key" [ngModel]="fieldValue(field)" (ngModelChange)="setValue(field, $event)"></textarea>
+                  }
+                  @default {
+                    <input [type]="field.type === 'number' ? 'number' : 'text'"
+                      [attr.step]="field.type === 'number' ? 'any' : null" [name]="field.key" [ngModel]="fieldValue(field)"
+                      (ngModelChange)="setValue(field, $event)">
+                  }
                 }
-                @case ('choice') {
-                  <select [name]="field.key" [ngModel]="fieldValue(field)" (ngModelChange)="setValue(field, $event)">
-                    @for (option of field.options; track option) { <option [value]="option">{{ option }}</option> }
-                  </select>
-                }
-                @case ('long') {
-                  <textarea rows="4" [name]="field.key" [ngModel]="fieldValue(field)" (ngModelChange)="setValue(field, $event)"></textarea>
-                }
-                @case ('json') {
-                  <textarea dir="ltr" class="code-input" rows="4" [name]="field.key" [ngModel]="fieldValue(field)" (ngModelChange)="setValue(field, $event)"></textarea>
-                }
-                @default {
-                  <input [type]="field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : field.type === 'time' ? 'datetime-local' : 'text'"
-                    [attr.step]="field.type === 'number' ? 'any' : null" [name]="field.key" [ngModel]="fieldValue(field)"
-                    (ngModelChange)="setValue(field, $event)">
-                }
-              }
-            </label>
+              </label>
+            }
           }
         </div>
         @if (section() === 'cms' && values['contentMarkdown']) {

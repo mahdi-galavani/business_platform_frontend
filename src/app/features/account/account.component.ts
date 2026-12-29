@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PlatformApi, Row, errorMessage } from '../../core/api';
+import { formatJalaliValue } from '../../shared/date/jalali';
 
 @Component({
   imports: [RouterLink],
@@ -118,7 +119,7 @@ export class AccountComponent {
   }
 
   date(value: unknown): string {
-    return value ? new Date(String(value)).toLocaleDateString('fa-IR') : 'تاریخ نامشخص';
+    return value ? formatJalaliValue(value, 'date') : 'تاریخ نامشخص';
   }
 
   money(value: unknown, currency: unknown): string {
