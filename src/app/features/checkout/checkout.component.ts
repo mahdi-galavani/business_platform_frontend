@@ -189,43 +189,65 @@ export class CheckoutComponent {
   private readonly pendingRequestId = makeRequestId();
 
   constructor() {
-    this.addressRepo.listAddresses().subscribe(list => {
-      this.addresses.set(list);
-      const preferred = list.find(a => a.isDefault) ?? list[0] ?? null;
-      this.selectedAddress.set(preferred);
+    this.addressRepo.listAddresses().subscribe({
+      next: list => {
+        this.addresses.set(list);
+        const preferred = list.find(a => a.isDefault) ?? list[0] ?? null;
+        this.selectedAddress.set(preferred);
+      },
+      error: err => this.toast.show(err?.message || 'دریافت نشانی‌های ذخیره‌شده انجام نشد.')
     });
 
-    this.checkoutRepo.getShippingMethods().subscribe(methods => {
-      this.shippingMethods.set(methods);
-      if (methods.length > 0) {
-        this.onSelectShipping(methods[0]);
-      }
+    this.checkoutRepo.getShippingMethods().subscribe({
+      next: methods => {
+        this.shippingMethods.set(methods);
+        if (methods.length > 0) {
+          this.onSelectShipping(methods[0]);
+        }
+      },
+      error: err => this.toast.show(err?.message || 'دریافت روش‌های ارسال انجام نشد.')
     });
 
-    this.checkoutRepo.getPaymentMethods().subscribe(methods => {
-      this.paymentMethods.set(methods);
-      if (methods.length > 0) {
-        this.selectedPaymentId.set(methods[0].id);
-      }
+    this.checkoutRepo.getPaymentMethods().subscribe({
+      next: methods => {
+        this.paymentMethods.set(methods);
+        if (methods.length > 0) {
+          this.selectedPaymentId.set(methods[0].id);
+        }
+      },
+      error: err => this.toast.show(err?.message || 'دریافت روش‌های پرداخت انجام نشد.')
     });
 
     effect(() => {
       const items = this.orderItems();
       const shippingId = this.selectedShippingId() ?? undefined;
       const coupon = this.appliedCoupon() || undefined;
-      this.checkoutRepo.calculatePricing(items, shippingId, coupon).subscribe(next => {
-        this.pricing.set(next);
-        if (coupon && !next.appliedCoupon) {
-          this.freeShippingByCoupon.set(false);
+      if (items.length === 0) return;
+      this.checkoutRepo.calculatePricing(items, shippingId, coupon).subscribe({
+        next: next => {
+          this.pricing.set(next);
+          if (coupon && !next.appliedCoupon) {
+            this.freeShippingByCoupon.set(false);
+          }
+        },
+        error: err => {
+          this.submitError.set(err?.message || 'محاسبه مبلغ سبد خرید انجام نشد.');
         }
       });
     });
 
     if (this.cart.appliedCoupon()) {
-      this.checkoutRepo.validateCoupon(this.cart.appliedCoupon(), this.cart.subtotal()).subscribe(res => {
-        this.freeShippingByCoupon.set(res.valid && res.freeShipping);
-        this.couponMessage.set(res.message);
-        this.couponError.set(!res.valid);
+      this.checkoutRepo.validateCoupon(this.cart.appliedCoupon(), this.cart.subtotal()).subscribe({
+        next: res => {
+          this.freeShippingByCoupon.set(res.valid && res.freeShipping);
+          this.couponMessage.set(res.message);
+          this.couponError.set(!res.valid);
+        },
+        error: err => {
+          this.freeShippingByCoupon.set(false);
+          this.couponMessage.set(err?.message || 'بررسی کد تخفیف انجام نشد.');
+          this.couponError.set(true);
+        }
       });
     }
   }
@@ -270,15 +292,22 @@ export class CheckoutComponent {
   }
 
   onApplyCoupon(code: string): void {
-    this.checkoutRepo.validateCoupon(code, this.cart.subtotal()).subscribe(res => {
-      this.couponMessage.set(res.message);
-      this.couponError.set(!res.valid);
-      if (res.valid) {
-        this.cart.setCoupon(res.code);
-        this.freeShippingByCoupon.set(res.freeShipping);
-        this.toast.show('کد تخفیف با موفقیت اعمال شد.');
-      } else {
+    this.checkoutRepo.validateCoupon(code, this.cart.subtotal()).subscribe({
+      next: res => {
+        this.couponMessage.set(res.message);
+        this.couponError.set(!res.valid);
+        if (res.valid) {
+          this.cart.setCoupon(res.code);
+          this.freeShippingByCoupon.set(res.freeShipping);
+          this.toast.show('کد تخفیف با موفقیت اعمال شد.');
+        } else {
+          this.freeShippingByCoupon.set(false);
+        }
+      },
+      error: err => {
         this.freeShippingByCoupon.set(false);
+        this.couponError.set(true);
+        this.couponMessage.set(err?.message || 'بررسی کد تخفیف انجام نشد.');
       }
     });
   }

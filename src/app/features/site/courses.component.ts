@@ -5,6 +5,7 @@ import { PlatformApi } from '../../core/api';
 import { ThemeService } from '../../core/theme.service';
 import { FandoghCourse } from '../../domain/models/commerce.models';
 import { STOREFRONT_REPOSITORY } from '../../domain/ports/repositories';
+import { SiteConfigService } from '../../domain/site.config';
 import { PortalHeaderComponent } from '../../shared/ui/portal-header.component';
 import { PortalFooterComponent } from '../../shared/ui/portal-footer.component';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -25,6 +26,7 @@ import { CourseDetailModalComponent } from '../courses/components/course-detail-
       <app-portal-header [slug]="slug()" [brandName]="siteName() || 'فندق'" active="courses"/>
 
       <main class="fd-container fd-catalog-shell">
+        @if (academyEnabled()) {
         <header class="fd-catalog-head">
           <div>
             <span class="fd-kicker">آکادمی {{ siteName() || 'فندق' }}</span>
@@ -136,6 +138,14 @@ import { CourseDetailModalComponent } from '../courses/components/course-detail-
             <app-icon name="arrowLeft"/>
           </a>
         </section>
+        } @else {
+          <section class="ck-empty-state">
+            <app-icon name="book"/>
+            <h2>آکادمی برای این کسب‌وکار فعال نیست</h2>
+            <p class="fd-muted-text">این بخش به‌صورت ماژولار قابل فعال‌سازی است. برای مشاهده سایر بخش‌ها به صفحه اصلی برگردید.</p>
+            <a class="fd-btn fd-btn-primary" [routerLink]="['/site', slug()]">بازگشت به صفحه اصلی</a>
+          </section>
+        }
       </main>
 
       @if (selected(); as course) {
@@ -154,7 +164,9 @@ export class CoursesComponent {
   private readonly meta = inject(Meta);
   private readonly route = inject(ActivatedRoute);
   private readonly theme = inject(ThemeService);
+  readonly siteConfig = inject(SiteConfigService);
 
+  readonly academyEnabled = computed(() => this.siteConfig.isModuleEnabled('academy'));
   readonly siteName = signal('');
   readonly categories = signal<readonly string[]>([]);
   readonly courses = signal<FandoghCourse[]>([]);
@@ -190,23 +202,29 @@ export class CoursesComponent {
       const slug = this.slug();
       untracked(() => {
         this.theme.setScope(slug);
-        this.storefront.getCourseCategories().subscribe(cats => this.categories.set(cats));
-        this.storefront.getCourses(slug).subscribe(list => {
-          this.courses.set(list);
-          const qp = this.route.snapshot.queryParamMap;
-          const initialQ = qp.get('q');
-          const initialCourse = qp.get('course');
-          if (initialQ) this.query.set(initialQ);
-          if (initialCourse) {
-            const found = list.find(c => c.id === initialCourse);
-            if (found) this.selected.set(found);
-          }
+        this.categories.set([]);
+        this.courses.set([]);
+        this.storefront.getCourseCategories(slug).subscribe(cats => this.categories.set(cats));
+        this.storefront.getCourses(slug).subscribe({
+          next: list => {
+            this.courses.set(list);
+            const qp = this.route.snapshot.queryParamMap;
+            const initialQ = qp.get('q');
+            const initialCourse = qp.get('course');
+            if (initialQ) this.query.set(initialQ);
+            if (initialCourse) {
+              const found = list.find(c => c.id === initialCourse);
+              if (found) this.selected.set(found);
+            }
+          },
+          error: () => this.courses.set([])
         });
 
         this.api.publicSite(slug).subscribe({
           next: site => {
             const name = String(site['displayName'] ?? 'فندق');
             this.siteName.set(name);
+            this.siteConfig.applyPublicSite(site);
             this.theme.syncFromBranding(site);
             this.title.setTitle(`${name} | آکادمی و دوره‌های آموزشی`);
             this.meta.updateTag({

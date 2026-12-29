@@ -3,11 +3,11 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { catalog } from '../src/app/core/catalog.ts';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../backend/src/main/java/com/weecan/platform');
-const controllers = ['academy/AcademyController.java', 'commerce/InventoryController.java', 'commerce/OrderController.java',
-  'purchasing/PurchasingController.java', 'finance/FinanceController.java', 'crm/CrmController.java',
-  'cms/CmsController.java', 'lms/LearningController.java', 'lms/AssessmentController.java',
-  'notifications/NotificationController.java'];
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../business_platform_backend/src/main/java/com/weecan/platform');
+const controllers = ['web/controller/AcademyController.java', 'web/controller/InventoryController.java', 'web/controller/OrderController.java',
+  'web/controller/PurchasingController.java', 'web/controller/FinanceController.java', 'web/controller/CrmController.java',
+  'web/controller/CmsController.java', 'web/controller/LearningController.java', 'web/controller/AssessmentController.java',
+  'web/controller/NotificationController.java'];
 const normalize = path => path.replace(/^\/api\/v1\/tenant/, '').replace(/\{[^}]+\}/g, '{}');
 const mappings = [];
 const records = new Map();
@@ -33,16 +33,16 @@ function collectRecords(file) {
     records.set(owner + '.' + match[1], splitFields(match[2]));
 }
 const serviceFiles = {
-  'academy/AcademyController.java': 'academy/AcademyService.java',
-  'commerce/InventoryController.java': 'commerce/InventoryService.java',
-  'purchasing/PurchasingController.java': 'purchasing/PurchasingService.java',
-  'finance/FinanceController.java': 'finance/FinanceService.java',
-  'crm/CrmController.java': 'crm/CrmService.java',
-  'lms/LearningController.java': 'lms/LearningService.java',
-  'lms/AssessmentController.java': 'lms/AssessmentService.java',
-  'notifications/NotificationController.java': 'notifications/NotificationService.java'
+  'web/controller/AcademyController.java': 'service/academy/AcademyService.java',
+  'web/controller/InventoryController.java': 'service/commerce/InventoryService.java',
+  'web/controller/PurchasingController.java': 'service/purchasing/PurchasingService.java',
+  'web/controller/FinanceController.java': 'service/finance/FinanceService.java',
+  'web/controller/CrmController.java': 'service/crm/CrmService.java',
+  'web/controller/LearningController.java': 'service/lms/LearningService.java',
+  'web/controller/AssessmentController.java': 'service/lms/AssessmentService.java',
+  'web/controller/NotificationController.java': 'service/notifications/NotificationService.java'
 };
-for (const file of new Set([...controllers, ...Object.values(serviceFiles), 'commerce/OrderService.java', 'cms/CmsService.java']))
+for (const file of new Set([...controllers, ...Object.values(serviceFiles), 'service/commerce/OrderService.java', 'service/cms/CmsService.java']))
   collectRecords(file);
 for (const file of controllers) {
   const source = readFileSync(resolve(root, file), 'utf8');

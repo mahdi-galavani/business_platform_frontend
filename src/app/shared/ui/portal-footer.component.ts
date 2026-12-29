@@ -75,7 +75,7 @@ import { ToastService } from './toast.service';
             }
           </div>
 
-          @for (col of siteConfig.footer().columns; track col.id) {
+          @for (col of visibleColumns(); track col.id) {
             <div>
               <h3 class="fd-footer-heading">{{ col.heading }}</h3>
               <ul class="fd-footer-links">
@@ -145,6 +145,20 @@ export class PortalFooterComponent {
 
   readonly activeSlug = computed(() => this.slug() || this.siteConfig.brand().slug);
   readonly displayBrand = computed(() => this.brandName().trim() || this.siteConfig.brand().name);
+
+  /** Footer columns with links to disabled modules (shop / academy) removed. */
+  readonly visibleColumns = computed(() =>
+    this.siteConfig.footer().columns.map(col => ({
+      ...col,
+      links: col.links.filter(link => {
+        if (link.sitePath === 'courses') return this.siteConfig.isModuleEnabled('academy');
+        if (link.sitePath === 'shop' || link.sitePath === 'orders') {
+          return this.siteConfig.isModuleEnabled('commerce');
+        }
+        return true;
+      })
+    }))
+  );
 
   linkFor(link: SiteNavLink): string[] | null {
     return this.siteConfig.routerLinkFor(this.activeSlug(), link);

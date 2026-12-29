@@ -155,28 +155,37 @@ export class OrdersComponent {
   });
 
   constructor() {
-    this.orderRepo.listOrders().subscribe(list => {
-      this.orders.set(list);
-      const qCode = this.route.snapshot.queryParamMap.get('code');
-      if (qCode && list.some(o => o.orderCode.toUpperCase() === qCode.toUpperCase())) {
-        this.selectedCode.set(qCode.toUpperCase());
-      } else if (list.length > 0) {
-        this.selectedCode.set(list[0].orderCode);
-      }
+    this.orderRepo.listOrders().subscribe({
+      next: list => {
+        this.orders.set(list);
+        const qCode = this.route.snapshot.queryParamMap.get('code');
+        if (qCode && list.some(o => o.orderCode.toUpperCase() === qCode.toUpperCase())) {
+          this.selectedCode.set(qCode.toUpperCase());
+        } else if (list.length > 0) {
+          this.selectedCode.set(list[0].orderCode);
+        }
+      },
+      error: err => this.toast.show(err?.message || 'دریافت فهرست سفارش‌ها انجام نشد.')
     });
   }
 
   lookupOrder(): void {
     const code = this.lookupCode.trim().toUpperCase();
     if (!code) return;
-    this.orderRepo.getOrderByCode(code).subscribe(found => {
-      if (!found) {
-        this.toast.show('سفارشی با این کد رهگیری پیدا نشد.');
-        return;
-      }
-      this.statusFilter.set('ALL');
-      this.selectedCode.set(found.orderCode);
-      this.lookupCode = '';
+    this.orderRepo.getOrderByCode(code).subscribe({
+      next: found => {
+        if (!found) {
+          this.toast.show('سفارشی با این کد رهگیری پیدا نشد.');
+          return;
+        }
+        this.statusFilter.set('ALL');
+        if (!this.orders().some(o => o.orderCode === found.orderCode)) {
+          this.orders.update(list => [found, ...list]);
+        }
+        this.selectedCode.set(found.orderCode);
+        this.lookupCode = '';
+      },
+      error: err => this.toast.show(err?.message || 'جست‌وجوی سفارش انجام نشد.')
     });
   }
 

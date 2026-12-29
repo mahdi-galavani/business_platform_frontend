@@ -238,6 +238,15 @@ export interface PaymentVerificationInput {
   bankTrackingCode?: string;
 }
 
+export interface PaymentInitiation {
+  orderCode: string;
+  authority: string;
+  paymentUrl: string;
+  amount: number;
+  currency: CurrencyCode;
+  simulated: boolean;
+}
+
 export const ORDER_STATUS_META: Record<
   OrderStatus,
   { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger' }

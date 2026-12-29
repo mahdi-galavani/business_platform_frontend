@@ -2854,6 +2854,12 @@ tbody tr:hover, .row-selected { background: var(--color-surface-muted); }
   gap: 10px;
 }
 
+.fd-review-error {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--color-danger, #b42318);
+}
+
 .fd-review-item {
   padding: 12px 14px;
   border-radius: var(--radius-md);

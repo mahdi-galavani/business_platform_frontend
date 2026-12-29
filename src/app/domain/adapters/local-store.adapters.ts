@@ -9,6 +9,7 @@ import {
   FandoghProduct,
   Order,
   OrderItem,
+  PaymentInitiation,
   PaymentMethod,
   PaymentVerificationInput,
   PricingBreakdown,
@@ -148,7 +149,7 @@ export class LocalStorefrontAdapter implements StorefrontRepository {
     return of(SEED_PRODUCTS);
   }
 
-  getProductCategories(): Observable<readonly string[]> {
+  getProductCategories(_slug: string): Observable<readonly string[]> {
     return of(PRODUCT_CATEGORIES);
   }
 
@@ -180,7 +181,7 @@ export class LocalStorefrontAdapter implements StorefrontRepository {
     return of(SEED_COURSES);
   }
 
-  getCourseCategories(): Observable<readonly string[]> {
+  getCourseCategories(_slug: string): Observable<readonly string[]> {
     return of(COURSE_CATEGORIES);
   }
 
@@ -298,6 +299,26 @@ export class LocalCheckoutAdapter implements CheckoutRepository {
     const existing = readStorage<Order[]>(STORAGE_KEYS.orders, SEED_ORDERS);
     writeStorage(STORAGE_KEYS.orders, [order, ...existing]);
     return of(order).pipe(delay(220));
+  }
+
+  initiatePayment(orderCode: string): Observable<PaymentInitiation> {
+    const existing = readStorage<Order[]>(STORAGE_KEYS.orders, SEED_ORDERS);
+    const order = existing.find(o => o.orderCode === orderCode);
+    if (!order) {
+      return throwError(() => new Error('سفارش مورد نظر پیدا نشد.'));
+    }
+    if (order.status !== 'PENDING_PAYMENT') {
+      return throwError(() => new Error('این سفارش در وضعیت فعلی قابل پرداخت نیست.'));
+    }
+    const initiation: PaymentInitiation = {
+      orderCode,
+      authority: `SIM-${Date.now()}`,
+      paymentUrl: '',
+      amount: order.pricing.total,
+      currency: order.pricing.currency,
+      simulated: true
+    };
+    return of(initiation).pipe(delay(80));
   }
 
   verifyPayment(input: PaymentVerificationInput): Observable<Order> {

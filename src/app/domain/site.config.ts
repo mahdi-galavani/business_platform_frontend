@@ -251,6 +251,7 @@ export const SITE_CONFIG: SiteConfig = {
           { id: 'account', label: 'حساب کاربری هنرجو', appRoute: '/account' },
           { id: 'admin', label: 'ورود به داشبورد مدیریت', appRoute: '/admin' },
           { id: 'themes', label: 'تنظیمات ظاهر و تم‌ها', appRoute: '/settings/themes' },
+          { id: 'modules', label: 'ماژول‌های کسب‌وکار', appRoute: '/settings/modules' },
           { id: 'contact', label: 'پشتیبانی و ارتباط', fragment: 'contact' }
         ]
       }
@@ -288,6 +289,10 @@ export function resolveNavRouterLink(slug: string, link: SiteNavLink): string[] 
 export class SiteConfigService {
   readonly config = signal<SiteConfig>(SITE_CONFIG);
 
+  /** Tenant feature switches reported by `GET /public/{slug}` (`modules` map). Empty means "not loaded yet" (fail-open). */
+  readonly modules = signal<Record<string, boolean>>({});
+  readonly modulesLoaded = computed(() => Object.keys(this.modules()).length > 0);
+
   readonly brand = computed(() => this.config().brand);
   readonly contact = computed(() => this.config().contact);
   readonly header = computed(() => this.config().header);
@@ -297,6 +302,39 @@ export class SiteConfigService {
   readonly activeSocials = computed(() =>
     this.config().socialLinks.filter(item => item.enabled && Boolean(item.url.trim()))
   );
+
+  setModules(modules: Record<string, boolean> | undefined | null): void {
+    this.modules.set({ ...(modules ?? {}) });
+  }
+
+  /** A missing key (or an unloaded module map) is treated as enabled to keep local/legacy mode working. */
+  isModuleEnabled(key: string | undefined | null): boolean {
+    if (!key) return true;
+    return this.modules()[key] !== false;
+  }
+
+  /**
+   * Hydrates white-label brand and feature switches from the backend `GET /public/{slug}` payload.
+   */
+  applyPublicSite(site: Record<string, unknown> | null | undefined): void {
+    if (!site) return;
+    const rawModules = site['modules'];
+    if (rawModules && typeof rawModules === 'object' && !Array.isArray(rawModules)) {
+      this.setModules(rawModules as Record<string, boolean>);
+    }
+    const displayName = String(site['displayName'] ?? '').trim();
+    const publicSlug = String(site['publicSlug'] ?? '').trim();
+    const current = this.config().brand;
+    if (displayName || publicSlug) {
+      this.patchConfig({
+        brand: {
+          ...current,
+          ...(displayName ? { name: displayName, shortMark: displayName.slice(0, 1) } : {}),
+          ...(publicSlug ? { slug: publicSlug } : {})
+        }
+      });
+    }
+  }
 
   /**
    * Allows runtime hydration from backend tenant settings (e.g. `/public/:slug`)

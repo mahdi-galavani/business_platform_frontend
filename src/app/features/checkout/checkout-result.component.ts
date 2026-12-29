@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Observable, switchMap } from 'rxjs';
 import { DOMAIN_CONFIG } from '../../domain/config';
 import { ORDER_STATUS_META, Order, PaymentMethod } from '../../domain/models/commerce.models';
 import { CHECKOUT_REPOSITORY, ORDER_REPOSITORY } from '../../domain/ports/repositories';
@@ -231,9 +232,16 @@ export class CheckoutResultComponent {
         return;
       }
       this.loading.set(true);
-      this.orderRepo.getOrderByCode(code).subscribe(found => {
-        this.order.set(found);
-        this.loading.set(false);
+      this.orderRepo.getOrderByCode(code).subscribe({
+        next: found => {
+          this.order.set(found);
+          this.loading.set(false);
+        },
+        error: err => {
+          this.order.set(null);
+          this.loading.set(false);
+          this.toast.show(err?.message || 'دریافت اطلاعات سفارش انجام نشد.');
+        }
       });
     });
   }
@@ -242,7 +250,15 @@ export class CheckoutResultComponent {
     const ord = this.order();
     if (!ord || this.verifying()) return;
     this.verifying.set(true);
-    this.checkoutRepo.verifyPayment({ orderCode: ord.orderCode, outcome }).subscribe({
+
+    // Online payments must be initiated first so the gateway (or simulator) creates a PENDING transaction.
+    const verify$ = this.checkoutRepo.verifyPayment({ orderCode: ord.orderCode, outcome });
+    const flow$: Observable<Order> =
+      outcome === 'PAID'
+        ? this.checkoutRepo.initiatePayment(ord.orderCode).pipe(switchMap(() => verify$))
+        : verify$;
+
+    flow$.subscribe({
       next: updated => {
         this.order.set(updated);
         this.verifying.set(false);
@@ -252,7 +268,10 @@ export class CheckoutResultComponent {
             : 'تراکنش ناموفق ثبت شد؛ امکان پرداخت مجدد فراهم است.'
         );
       },
-      error: () => this.verifying.set(false)
+      error: err => {
+        this.verifying.set(false);
+        this.toast.show(err?.message || 'پردازش پرداخت انجام نشد.');
+      }
     });
   }
 
@@ -274,7 +293,10 @@ export class CheckoutResultComponent {
           this.verifying.set(false);
           this.toast.show('کد پیگیری واریز ثبت شد و در صف بررسی حسابداری قرار گرفت.');
         },
-        error: () => this.verifying.set(false)
+        error: err => {
+          this.verifying.set(false);
+          this.toast.show(err?.message || 'ثبت کد پیگیری واریز انجام نشد.');
+        }
       });
   }
 

@@ -1,11 +1,12 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PlatformApi } from '../../core/api';
 import { CartService } from '../../core/cart.service';
 import { ThemeService } from '../../core/theme.service';
 import { FandoghProduct } from '../../domain/models/commerce.models';
 import { STOREFRONT_REPOSITORY } from '../../domain/ports/repositories';
+import { SiteConfigService } from '../../domain/site.config';
 import { PortalHeaderComponent } from '../../shared/ui/portal-header.component';
 import { PortalFooterComponent } from '../../shared/ui/portal-footer.component';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -17,6 +18,7 @@ import { ShopProductModalComponent } from '../shop/components/shop-product-modal
 
 @Component({
   imports: [
+    RouterLink,
     PortalHeaderComponent,
     PortalFooterComponent,
     IconComponent,
@@ -30,6 +32,7 @@ import { ShopProductModalComponent } from '../shop/components/shop-product-modal
       <app-portal-header [slug]="slug()" [brandName]="siteName() || 'فندق'" active="shop"/>
 
       <main class="fd-container fd-catalog-shell">
+        @if (commerceEnabled()) {
         <header class="fd-catalog-head">
           <div>
             <span class="fd-kicker">فروشگاه {{ siteName() || 'فندق' }}</span>
@@ -158,6 +161,14 @@ import { ShopProductModalComponent } from '../shop/components/shop-product-modal
             </div>
           </section>
         </div>
+        } @else {
+          <section class="ck-empty-state">
+            <app-icon name="box"/>
+            <h2>فروشگاه برای این کسب‌وکار فعال نیست</h2>
+            <p class="fd-muted-text">این بخش به‌صورت ماژولار قابل فعال‌سازی است. برای مشاهده سایر بخش‌ها به صفحه اصلی برگردید.</p>
+            <a class="fd-btn fd-btn-primary" [routerLink]="['/site', slug()]">بازگشت به صفحه اصلی</a>
+          </section>
+        }
       </main>
 
       @if (selected(); as product) {
@@ -182,9 +193,11 @@ export class ShopComponent {
   private readonly meta = inject(Meta);
   private readonly route = inject(ActivatedRoute);
   private readonly theme = inject(ThemeService);
+  readonly siteConfig = inject(SiteConfigService);
   private readonly toast = inject(ToastService);
   readonly cart = inject(CartService);
 
+  readonly commerceEnabled = computed(() => this.siteConfig.isModuleEnabled('commerce'));
   readonly siteName = signal('');
   readonly categories = signal<readonly string[]>([]);
   readonly products = signal<FandoghProduct[]>([]);
@@ -247,8 +260,11 @@ export class ShopComponent {
       const slug = this.slug();
       untracked(() => {
         this.theme.setScope(slug);
-        this.storefront.getProductCategories().subscribe(cats => this.categories.set(cats));
-        this.storefront.getProducts(slug).subscribe(list => {
+        this.categories.set([]);
+        this.products.set([]);
+        this.storefront.getProductCategories(slug).subscribe(cats => this.categories.set(cats));
+        this.storefront.getProducts(slug).subscribe({
+          next: list => {
           this.products.set(list);
           const qp = this.route.snapshot.queryParamMap;
           const initialQ = qp.get('q');
@@ -260,12 +276,15 @@ export class ShopComponent {
             const found = list.find(p => p.id === initialItem);
             if (found) this.selected.set(found);
           }
+          },
+          error: () => this.products.set([])
         });
 
         this.api.publicSite(slug).subscribe({
           next: site => {
             const name = String(site['displayName'] ?? 'فندق');
             this.siteName.set(name);
+            this.siteConfig.applyPublicSite(site);
             this.theme.syncFromBranding(site);
             this.title.setTitle(`${name} | فروشگاه مواد اولیه و ابزار قنادی`);
             this.meta.updateTag({

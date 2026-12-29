@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PlatformApi, Row, errorMessage } from '../../core/api';
@@ -6,19 +6,17 @@ import { ThemeService } from '../../core/theme.service';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ThemeStudioComponent } from './theme-studio.component';
 
+type SettingsTab = 'appearance' | 'branding' | 'modules';
+
 @Component({
   imports: [FormsModule, RouterLink, IconComponent, ThemeStudioComponent],
   template: `
     <div class="page-heading">
-      <span class="large-icon"><app-icon [name]="activeTab() === 'appearance' ? 'palette' : 'briefcase'"/></span>
+      <span class="large-icon"><app-icon [name]="heading().icon"/></span>
       <div>
         <span class="eyebrow">تنظیمات سازمان</span>
-        <h1>{{ activeTab() === 'appearance' ? 'ظاهر و تم‌ها' : 'مشخصات سازمان' }}</h1>
-        <p>
-          {{ activeTab() === 'appearance'
-            ? 'مدیریت تم‌های آماده، توکن‌های رنگی، تایپوگرافی و پیش‌نمایش زنده وب‌سایت و فروشگاه.'
-            : 'نام نمایشی، زبان، منطقه زمانی و تنظیمات پایه وب‌سایت عمومی سازمان.' }}
-        </p>
+        <h1>{{ heading().title }}</h1>
+        <p>{{ heading().desc }}</p>
       </div>
     </div>
 
@@ -39,10 +37,64 @@ import { ThemeStudioComponent } from './theme-studio.component';
         (click)="activeTab.set('branding')">
         مشخصات سازمان
       </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'modules'"
+        [class.selected]="activeTab() === 'modules'"
+        (click)="activeTab.set('modules')">
+        ماژول‌های کسب‌وکار
+      </button>
     </div>
 
     @if (activeTab() === 'appearance') {
       <app-theme-studio (publishedChange)="syncFormColors()"/>
+    } @else if (activeTab() === 'modules') {
+      <section class="panel">
+        @if (modulesError()) { <div class="notice" role="alert">{{ modulesError() }}</div> }
+        @if (modulesMessage()) { <div class="success" role="status">{{ modulesMessage() }}</div> }
+        <p class="muted">
+          هر کسب‌وکار می‌تواند فقط بخش‌های موردنیاز خود مانند فروشگاه، آکادمی یا مدیریت محتوا را فعال نگه دارد.
+          غیرفعال‌سازی ماژول‌های اصلی محدود است و تغییر وضعیت نیازمند تأیید دومرحله‌ای (MFA) است.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ماژول</th><th>کلید</th><th>نسخه قرارداد</th><th>وضعیت</th><th>تغییر وضعیت</th></tr>
+            </thead>
+            <tbody>
+              @for (m of modules(); track m['key']) {
+                <tr>
+                  <td>{{ moduleLabel(m['key']) }}</td>
+                  <td class="id-cell" dir="ltr">{{ m['key'] }}</td>
+                  <td dir="ltr">{{ m['contractVersion'] }}</td>
+                  <td>{{ m['status'] === 'ACTIVE' ? 'قابل استفاده' : 'غیرفعال' }}</td>
+                  <td>
+                    <button
+                      type="button"
+                      class="quiet-btn"
+                      [disabled]="moduleBusyKey() === m['key'] || m['status'] !== 'ACTIVE'"
+                      (click)="toggleModule(m)">
+                      {{ moduleBusyKey() === m['key'] ? 'در حال اعمال…' : (m['enabled'] ? 'غیرفعال‌سازی' : 'فعال‌سازی') }}
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="empty-state">
+                    {{ modulesLoading() ? 'در حال دریافت فهرست ماژول‌ها…' : 'ماژولی برای نمایش وجود ندارد.' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="button-row">
+          <button type="button" class="quiet-btn" (click)="loadModules()" [disabled]="modulesLoading()">
+            <app-icon name="refresh"/> به‌روزرسانی
+          </button>
+        </div>
+      </section>
     } @else {
       <section class="panel">
         @if (error()) { <div class="notice" role="alert">{{ error() }}</div> }
@@ -79,21 +131,118 @@ export class SettingsComponent {
   private readonly api = inject(PlatformApi);
   private readonly theme = inject(ThemeService);
 
-  readonly activeTab = signal<'appearance' | 'branding'>('branding');
+  readonly activeTab = signal<SettingsTab>('branding');
   form: Record<string, string> = {};
   readonly loaded = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');
   readonly message = signal('');
 
+  readonly modules = signal<Row[]>([]);
+  readonly modulesLoading = signal(false);
+  readonly moduleBusyKey = signal('');
+  readonly modulesError = signal('');
+  readonly modulesMessage = signal('');
+
+  private readonly moduleLabels: Record<string, string> = {
+    academy: 'آکادمی و دوره‌ها',
+    commerce: 'فروشگاه و فروش',
+    cms: 'مدیریت محتوا',
+    crm: 'ارتباط با مشتری',
+    finance: 'امور مالی',
+    inventory: 'انبار',
+    lms: 'یادگیری و ارزیابی',
+    purchasing: 'خرید و تأمین',
+    notifications: 'اعلان‌ها',
+    reporting: 'گزارش‌ها',
+    'data-import': 'ورود داده',
+    documents: 'اسناد',
+    partner: 'شرکا',
+    identity: 'هویت و دسترسی',
+    tenant: 'سازمان',
+    settings: 'تنظیمات',
+    audit: 'ممیزی',
+    'agent-discovery': 'کشف عامل هوشمند'
+  };
+
+  readonly heading = computed(() => {
+    switch (this.activeTab()) {
+      case 'appearance':
+        return {
+          icon: 'palette',
+          title: 'ظاهر و تم‌ها',
+          desc: 'مدیریت تم‌های آماده، توکن‌های رنگی، تایپوگرافی و پیش‌نمایش زنده وب‌سایت و فروشگاه.'
+        };
+      case 'modules':
+        return {
+          icon: 'layers',
+          title: 'ماژول‌های کسب‌وکار',
+          desc: 'فعال یا غیرفعال کردن بخش‌های فروشگاه، آکادمی، مدیریت محتوا و سایر قابلیت‌ها برای سازمان.'
+        };
+      default:
+        return {
+          icon: 'briefcase',
+          title: 'مشخصات سازمان',
+          desc: 'نام نمایشی، زبان، منطقه زمانی و تنظیمات پایه وب‌سایت عمومی سازمان.'
+        };
+    }
+  });
+
   constructor() {
     effect(() => {
       const t = this.tab();
       untracked(() => {
-        this.activeTab.set(t === 'appearance' ? 'appearance' : 'branding');
+        const next: SettingsTab = t === 'appearance' ? 'appearance' : t === 'modules' ? 'modules' : 'branding';
+        this.activeTab.set(next);
+        if (next === 'modules' && this.modules().length === 0) {
+          this.loadModules();
+        }
       });
     });
     this.load();
+  }
+
+  moduleLabel(key: unknown): string {
+    const k = String(key ?? '');
+    return this.moduleLabels[k] ?? k;
+  }
+
+  loadModules(): void {
+    if (this.modulesLoading()) return;
+    this.modulesLoading.set(true);
+    this.modulesError.set('');
+    this.api.get<Row[]>('/modules').subscribe({
+      next: rows => {
+        this.modules.set(Array.isArray(rows) ? rows : []);
+        this.modulesLoading.set(false);
+      },
+      error: e => {
+        this.modulesError.set(errorMessage(e));
+        this.modulesLoading.set(false);
+      }
+    });
+  }
+
+  toggleModule(row: Row): void {
+    const key = String(row['key'] ?? '');
+    if (!key || this.moduleBusyKey()) return;
+    const nextEnabled = !row['enabled'];
+    this.moduleBusyKey.set(key);
+    this.modulesError.set('');
+    this.modulesMessage.set('');
+    this.api.send('PUT', '/modules/' + encodeURIComponent(key), { enabled: nextEnabled }).subscribe({
+      next: () => {
+        this.modules.update(list =>
+          list.map(m => (m['key'] === key ? { ...m, enabled: nextEnabled } : m))
+        );
+        this.modulesMessage.set(`وضعیت ماژول «${this.moduleLabel(key)}» به‌روزرسانی شد.`);
+        this.moduleBusyKey.set('');
+      },
+      error: e => {
+        this.modulesError.set(errorMessage(e));
+        this.moduleBusyKey.set('');
+      }
+    });
   }
 
   syncFormColors(): void {

@@ -1,10 +1,11 @@
 /**
  * Central feature switch for backend integration.
- * Set `useBackendApi: true` once the Java / REST backend implements the contracts
- * documented in `/docs/BACKEND_API_SPEC.md`.
+ * When `useBackendApi` is true (default) the storefront/cart/checkout flow is wired to the
+ * Java REST backend (`/api/v1`) through the HTTP adapters; set it to false to run the
+ * front-end standalone against the in-browser local adapters (seed data in localStorage).
  */
 export const DOMAIN_CONFIG = {
-  useBackendApi: false,
+  useBackendApi: true,
   apiBaseUrl: '/api/v1',
   defaultSiteSlug: 'fandoq',
   currency: 'IRT' as const,

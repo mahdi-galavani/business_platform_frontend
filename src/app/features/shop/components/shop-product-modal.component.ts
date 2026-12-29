@@ -125,6 +125,9 @@ import { IconComponent } from '../../../shared/ui/icon.component';
                   </select>
                 </div>
                 <textarea name="comment" rows="2" required placeholder="تجربه خود را از این محصول بنویسید…" [(ngModel)]="reviewComment"></textarea>
+                @if (reviewError()) {
+                  <p class="fd-review-error" role="alert">{{ reviewError() }}</p>
+                }
                 <button type="submit" class="fd-btn fd-btn-secondary" [disabled]="reviewBusy()">
                   {{ reviewBusy() ? 'در حال ثبت…' : 'ارسال دیدگاه' }}
                 </button>
@@ -186,6 +189,7 @@ export class ShopProductModalComponent {
   reviewAuthor = '';
   reviewRating = 5;
   reviewComment = '';
+  readonly reviewError = signal('');
 
   constructor() {
     effect(() => {
@@ -212,6 +216,7 @@ export class ShopProductModalComponent {
   submitReview(): void {
     if (!this.reviewAuthor.trim() || !this.reviewComment.trim() || this.reviewBusy()) return;
     this.reviewBusy.set(true);
+    this.reviewError.set('');
     this.storefront
       .addProductReview(this.slug(), this.product().id, {
         authorName: this.reviewAuthor,
@@ -227,7 +232,10 @@ export class ShopProductModalComponent {
           this.showReviewForm.set(false);
           this.reviewBusy.set(false);
         },
-        error: () => this.reviewBusy.set(false)
+        error: err => {
+          this.reviewBusy.set(false);
+          this.reviewError.set(err?.message || 'ثبت دیدگاه انجام نشد.');
+        }
       });
   }
 

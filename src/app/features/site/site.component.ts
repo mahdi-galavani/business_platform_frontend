@@ -5,15 +5,14 @@ import { PlatformApi, Row } from '../../core/api';
 import { CartService } from '../../core/cart.service';
 import { ThemeService } from '../../core/theme.service';
 import { SiteConfigService } from '../../domain/site.config';
+import { ACADEMY_WORKSHOP_IMAGE, HERO_IMAGE } from '../../core/fandogh-catalog';
 import {
-  ACADEMY_WORKSHOP_IMAGE,
-  EDITORIAL_ARTICLES,
-  FANDOGH_COURSES,
-  FANDOGH_PRODUCTS,
+  EditorialArticle,
+  FandoghCourse,
   FandoghProduct,
-  HERO_IMAGE,
-  TESTIMONIALS
-} from '../../core/fandogh-catalog';
+  TestimonialItem
+} from '../../domain/models/commerce.models';
+import { STOREFRONT_REPOSITORY } from '../../domain/ports/repositories';
 import { MarkdownComponent } from '../../shared/ui/markdown.component';
 import { PortalHeaderComponent } from '../../shared/ui/portal-header.component';
 import { PortalFooterComponent } from '../../shared/ui/portal-footer.component';
@@ -52,13 +51,17 @@ import { ToastService } from '../../shared/ui/toast.service';
                   دوره‌های تخصصی شیرینی‌پزی و نان‌های تخمیری، همراه با مجموعه‌ای دست‌چین‌شده از مواد اولیه و ابزارهای دقیق قنادی.
                 </p>
                 <div class="fd-hero-actions">
-                  <a class="fd-btn fd-btn-primary" [routerLink]="['/site', slug(), 'courses']">
-                    مرور دوره‌های آکادمی
-                    <app-icon name="arrowLeft"/>
-                  </a>
-                  <a class="fd-btn fd-btn-ghost" [routerLink]="['/site', slug(), 'shop']">
-                    بازدید از فروشگاه
-                  </a>
+                  @if (siteConfig.isModuleEnabled('academy')) {
+                    <a class="fd-btn fd-btn-primary" [routerLink]="['/site', slug(), 'courses']">
+                      مرور دوره‌های آکادمی
+                      <app-icon name="arrowLeft"/>
+                    </a>
+                  }
+                  @if (siteConfig.isModuleEnabled('commerce')) {
+                    <a class="fd-btn fd-btn-ghost" [routerLink]="['/site', slug(), 'shop']">
+                      بازدید از فروشگاه
+                    </a>
+                  }
                 </div>
                 <div class="fd-hero-facts tabular">
                   <span>۶ دوره تخصصی فعال</span>
@@ -80,6 +83,7 @@ import { ToastService } from '../../shared/ui/toast.service';
           </section>
 
           <!-- Featured Store Products -->
+          @if (siteConfig.isModuleEnabled('commerce')) {
           <section class="fd-section">
             <div class="fd-container">
               <div class="fd-section-head">
@@ -94,7 +98,7 @@ import { ToastService } from '../../shared/ui/toast.service';
               </div>
 
               <div class="fd-home-product-grid">
-                @for (product of featuredProducts; track product.id) {
+                @for (product of featuredProducts(); track product.id) {
                   <article class="fd-product-card">
                     <a
                       class="fd-product-media"
@@ -147,8 +151,10 @@ import { ToastService } from '../../shared/ui/toast.service';
               </div>
             </div>
           </section>
+          }
 
           <!-- Academy Spotlight -->
+          @if (siteConfig.isModuleEnabled('academy')) {
           <section class="fd-section fd-section-alt">
             <div class="fd-container">
               <div class="fd-academy-split">
@@ -166,7 +172,7 @@ import { ToastService } from '../../shared/ui/toast.service';
                     در کلاس‌های آنلاین و حضوری فندق، به جای حفظ کردن یک دستور ساده، منطق بافت، دما و نسبت مواد را در کنار سرآشپزهای باسابقه تمرین می‌کنید.
                   </p>
                   <div class="fd-course-list">
-                    @for (course of featuredCourses; track course.id) {
+                    @for (course of featuredCourses(); track course.id) {
                       <a class="fd-course-row" [routerLink]="['/site', slug(), 'courses']" [queryParams]="{ course: course.id }">
                         <div class="fd-course-row-main">
                           <span class="fd-course-row-num tabular">{{ course.code }}</span>
@@ -193,6 +199,7 @@ import { ToastService } from '../../shared/ui/toast.service';
               </div>
             </div>
           </section>
+          }
 
           <!-- Brand Story & Proof -->
           <section id="story" class="fd-section fd-story-band">
@@ -206,7 +213,7 @@ import { ToastService } from '../../shared/ui/toast.service';
                   </p>
                 </div>
                 <div class="fd-testimonial-stack">
-                  @for (t of testimonials; track t.id) {
+                  @for (t of testimonials(); track t.id) {
                     <blockquote class="fd-testimonial">
                       <p>«{{ t.quote }}»</p>
                       <footer>
@@ -231,7 +238,7 @@ import { ToastService } from '../../shared/ui/toast.service';
                 </div>
               </div>
               <div class="fd-journal-grid">
-                @for (article of articles; track article.id) {
+                @for (article of articles(); track article.id) {
                   <article class="fd-journal-card">
                     <div class="fd-meta-line">
                       <span>{{ article.category }}</span>
@@ -288,14 +295,18 @@ import { ToastService } from '../../shared/ui/toast.service';
                     <app-icon name="arrowLeft"/>
                   </a>
                 } @empty {
-                  <a class="fd-page-link-row" [routerLink]="['/site', slug(), 'courses']">
-                    <span>برنامه و تقویم دوره‌های آکادمی</span>
-                    <app-icon name="arrowLeft"/>
-                  </a>
-                  <a class="fd-page-link-row" [routerLink]="['/site', slug(), 'shop']">
-                    <span>راهنمای خرید و ارسال فروشگاه</span>
-                    <app-icon name="arrowLeft"/>
-                  </a>
+                  @if (siteConfig.isModuleEnabled('academy')) {
+                    <a class="fd-page-link-row" [routerLink]="['/site', slug(), 'courses']">
+                      <span>برنامه و تقویم دوره‌های آکادمی</span>
+                      <app-icon name="arrowLeft"/>
+                    </a>
+                  }
+                  @if (siteConfig.isModuleEnabled('commerce')) {
+                    <a class="fd-page-link-row" [routerLink]="['/site', slug(), 'shop']">
+                      <span>راهنمای خرید و ارسال فروشگاه</span>
+                      <app-icon name="arrowLeft"/>
+                    </a>
+                  }
                   <a class="fd-page-link-row" routerLink="/account">
                     <span>ورود به حساب کاربری و پیگیری سفارش</span>
                     <app-icon name="arrowLeft"/>
@@ -316,6 +327,7 @@ export class SiteComponent {
   readonly page = input<string>();
 
   private readonly api = inject(PlatformApi);
+  private readonly storefront = inject(STOREFRONT_REPOSITORY);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   private readonly theme = inject(ThemeService);
@@ -325,10 +337,10 @@ export class SiteComponent {
 
   readonly heroImage = HERO_IMAGE;
   readonly academyImage = ACADEMY_WORKSHOP_IMAGE;
-  readonly featuredProducts = FANDOGH_PRODUCTS.slice(0, 4);
-  readonly featuredCourses = FANDOGH_COURSES.slice(0, 3);
-  readonly articles = EDITORIAL_ARTICLES;
-  readonly testimonials = TESTIMONIALS;
+  readonly featuredProducts = signal<FandoghProduct[]>([]);
+  readonly featuredCourses = signal<FandoghCourse[]>([]);
+  readonly articles = signal<EditorialArticle[]>([]);
+  readonly testimonials = signal<TestimonialItem[]>([]);
 
   readonly pages = signal<Row[]>([]);
   readonly site = signal<Row | null>(null);
@@ -386,11 +398,33 @@ export class SiteComponent {
         this.pages.set([]);
         this.pageData.set(null);
         this.site.set(null);
+        this.featuredProducts.set([]);
+        this.featuredCourses.set([]);
+        this.articles.set([]);
+        this.testimonials.set([]);
+
+        this.storefront.getProducts(slug).subscribe({
+          next: list => { if (request === this.request) this.featuredProducts.set(list.slice(0, 4)); },
+          error: () => { if (request === this.request) this.featuredProducts.set([]); }
+        });
+        this.storefront.getCourses(slug).subscribe({
+          next: list => { if (request === this.request) this.featuredCourses.set(list.slice(0, 3)); },
+          error: () => { if (request === this.request) this.featuredCourses.set([]); }
+        });
+        this.storefront.getArticles(slug).subscribe({
+          next: list => { if (request === this.request) this.articles.set(list); },
+          error: () => { if (request === this.request) this.articles.set([]); }
+        });
+        this.storefront.getTestimonials(slug).subscribe({
+          next: list => { if (request === this.request) this.testimonials.set(list); },
+          error: () => { if (request === this.request) this.testimonials.set([]); }
+        });
 
         this.api.publicSite(slug).subscribe({
           next: r => {
             if (request !== this.request) return;
             this.site.set(r);
+            this.siteConfig.applyPublicSite(r);
             this.theme.syncFromBranding(r);
             const name = String(r['displayName'] ?? 'فندق');
             this.title.setTitle(`${name} | آکادمی و فروشگاه شیرینی‌پزی`);

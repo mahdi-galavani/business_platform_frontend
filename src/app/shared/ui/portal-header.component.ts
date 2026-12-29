@@ -1,6 +1,7 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { PlatformApi } from '../../core/api';
 import { AuthSession } from '../../core/auth';
 import { CartService } from '../../core/cart.service';
 import { SiteConfigService, SiteNavLink } from '../../domain/site.config';
@@ -25,7 +26,7 @@ import { IconComponent } from './icon.component';
         </a>
 
         <nav class="fd-nav" aria-label="ناوبری اصلی">
-          @for (item of siteConfig.header().navItems; track item.id) {
+          @for (item of navItems(); track item.id) {
             @if (item.externalUrl) {
               <a [href]="item.externalUrl" target="_blank" rel="noopener noreferrer">{{ item.label }}</a>
             } @else {
@@ -101,7 +102,7 @@ import { IconComponent } from './icon.component';
             </button>
           </div>
           <nav class="fd-mobile-links" aria-label="منوی موبایل">
-            @for (item of siteConfig.header().navItems; track item.id) {
+            @for (item of navItems(); track item.id) {
               @if (item.externalUrl) {
                 <a [href]="item.externalUrl" target="_blank" rel="noopener noreferrer" (click)="mobileOpen.set(false)">
                   {{ item.mobileLabel || item.label }}
@@ -148,12 +149,16 @@ import { IconComponent } from './icon.component';
           <div class="fd-search-suggestions">
             <p class="fd-search-caption">{{ siteConfig.header().searchCaption }}</p>
             <div class="fd-search-actions">
-              <button type="button" class="fd-btn fd-btn-primary" (click)="runSearch('shop')">
-                {{ siteConfig.header().shopSearchLabel }}
-              </button>
-              <button type="button" class="fd-btn fd-btn-secondary" (click)="runSearch('courses')">
-                {{ siteConfig.header().coursesSearchLabel }}
-              </button>
+              @if (siteConfig.isModuleEnabled('commerce')) {
+                <button type="button" class="fd-btn fd-btn-primary" (click)="runSearch('shop')">
+                  {{ siteConfig.header().shopSearchLabel }}
+                </button>
+              }
+              @if (siteConfig.isModuleEnabled('academy')) {
+                <button type="button" class="fd-btn fd-btn-secondary" (click)="runSearch('courses')">
+                  {{ siteConfig.header().coursesSearchLabel }}
+                </button>
+              }
             </div>
           </div>
         </div>
@@ -169,6 +174,7 @@ export class PortalHeaderComponent {
   readonly siteConfig = inject(SiteConfigService);
   readonly cart = inject(CartService);
   readonly auth = inject(AuthSession);
+  private readonly api = inject(PlatformApi);
   private readonly router = inject(Router);
 
   readonly mobileOpen = signal(false);
@@ -177,6 +183,29 @@ export class PortalHeaderComponent {
 
   readonly activeSlug = computed(() => this.slug() || this.siteConfig.brand().slug);
   readonly displayBrand = computed(() => this.brandName().trim() || this.siteConfig.brand().name);
+
+  /** Navigation entries filtered by the tenant's enabled modules (commerce / academy). */
+  readonly navItems = computed(() =>
+    this.siteConfig.header().navItems.filter(item => {
+      if (item.sitePath === 'courses') return this.siteConfig.isModuleEnabled('academy');
+      if (item.sitePath === 'shop' || item.sitePath === 'orders') {
+        return this.siteConfig.isModuleEnabled('commerce');
+      }
+      return true;
+    })
+  );
+
+  constructor() {
+    effect(() => {
+      const slug = this.activeSlug();
+      untracked(() => {
+        this.api.publicSite(slug).subscribe({
+          next: site => this.siteConfig.applyPublicSite(site),
+          error: () => {}
+        });
+      });
+    });
+  }
 
   linkFor(item: SiteNavLink): string[] | null {
     return this.siteConfig.routerLinkFor(this.activeSlug(), item);

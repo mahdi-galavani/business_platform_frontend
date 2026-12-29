@@ -8,6 +8,7 @@ import {
   FandoghProduct,
   Order,
   OrderItem,
+  PaymentInitiation,
   PaymentMethod,
   PaymentVerificationInput,
   PricingBreakdown,
@@ -20,7 +21,7 @@ import {
 
 export interface StorefrontRepository {
   getProducts(slug: string): Observable<FandoghProduct[]>;
-  getProductCategories(): Observable<readonly string[]>;
+  getProductCategories(slug: string): Observable<readonly string[]>;
   getProductReviews(slug: string, productId: string): Observable<ProductReview[]>;
   addProductReview(
     slug: string,
@@ -28,7 +29,7 @@ export interface StorefrontRepository {
     review: Omit<ProductReview, 'id' | 'productId' | 'createdAt' | 'verifiedPurchase'>
   ): Observable<ProductReview>;
   getCourses(slug: string): Observable<FandoghCourse[]>;
-  getCourseCategories(): Observable<readonly string[]>;
+  getCourseCategories(slug: string): Observable<readonly string[]>;
   getArticles(slug: string): Observable<EditorialArticle[]>;
   getTestimonials(slug: string): Observable<TestimonialItem[]>;
 }
@@ -43,6 +44,7 @@ export interface CheckoutRepository {
     couponCode?: string
   ): Observable<PricingBreakdown>;
   submitOrder(payload: CheckoutSubmission): Observable<Order>;
+  initiatePayment(orderCode: string): Observable<PaymentInitiation>;
   verifyPayment(input: PaymentVerificationInput): Observable<Order>;
 }
 
