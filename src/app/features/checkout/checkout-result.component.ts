@@ -1,7 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Observable, switchMap } from 'rxjs';
 import { DOMAIN_CONFIG } from '../../domain/config';
 import { ORDER_STATUS_META, Order, PaymentMethod } from '../../domain/models/commerce.models';
 import { CHECKOUT_REPOSITORY, ORDER_REPOSITORY } from '../../domain/ports/repositories';
@@ -63,35 +62,6 @@ export class CheckoutResultComponent {
           this.toast.show(err?.message || 'دریافت اطلاعات سفارش انجام نشد.');
         }
       });
-    });
-  }
-
-  verify(outcome: 'PAID' | 'FAILED'): void {
-    const ord = this.order();
-    if (!ord || this.verifying()) return;
-    this.verifying.set(true);
-
-    // Online payments must be initiated first so the gateway (or simulator) creates a PENDING transaction.
-    const verify$ = this.checkoutRepo.verifyPayment({ orderCode: ord.orderCode, outcome });
-    const flow$: Observable<Order> =
-      outcome === 'PAID'
-        ? this.checkoutRepo.initiatePayment(ord.orderCode).pipe(switchMap(() => verify$))
-        : verify$;
-
-    flow$.subscribe({
-      next: updated => {
-        this.order.set(updated);
-        this.verifying.set(false);
-        this.toast.show(
-          outcome === 'PAID'
-            ? 'پرداخت با موفقیت تأیید شد و رسید صادر گردید.'
-            : 'تراکنش ناموفق ثبت شد؛ امکان پرداخت مجدد فراهم است.'
-        );
-      },
-      error: err => {
-        this.verifying.set(false);
-        this.toast.show(err?.message || 'پردازش پرداخت انجام نشد.');
-      }
     });
   }
 

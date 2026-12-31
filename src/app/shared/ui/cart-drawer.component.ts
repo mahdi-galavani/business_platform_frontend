@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { CartService, FREE_SHIPPING_THRESHOLD } from '../../core/cart.service';
+import { CartService } from '../../core/cart.service';
 import { DOMAIN_CONFIG } from '../../domain/config';
 import { IconComponent } from './icon.component';
 
@@ -12,7 +12,6 @@ import { IconComponent } from './icon.component';
 export class CartDrawerComponent {
   readonly cart = inject(CartService);
   private readonly router = inject(Router);
-  readonly freeThreshold = FREE_SHIPPING_THRESHOLD;
 
   activeSlug(): string {
     const match = /^\/site\/([^/?#]+)/.exec(this.router.url);

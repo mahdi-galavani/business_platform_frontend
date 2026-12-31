@@ -127,14 +127,17 @@ export class CheckoutComponent {
       error: err => this.toast.show(err?.message || 'دریافت روش‌های پرداخت انجام نشد.')
     });
 
-    effect(() => {
+    effect(onCleanup => {
       const items = this.orderItems();
       const shippingId = this.selectedShippingId() ?? undefined;
       const coupon = this.appliedCoupon() || undefined;
-      if (items.length === 0) return;
-      this.checkoutRepo.calculatePricing(items, shippingId, coupon).subscribe({
+      this.quoteReady.set(false);
+      if (items.length === 0 || !shippingId) return;
+      this.submitError.set('');
+      const quote = this.checkoutRepo.calculatePricing(items, shippingId, coupon).subscribe({
         next: next => {
           this.pricing.set(next);
+          this.quoteReady.set(true);
           if (coupon && !next.appliedCoupon) {
             this.freeShippingByCoupon.set(false);
           }
@@ -143,6 +146,7 @@ export class CheckoutComponent {
           this.submitError.set(err?.message || 'محاسبه مبلغ سبد خرید انجام نشد.');
         }
       });
+      onCleanup(() => quote.unsubscribe());
     });
 
     if (this.cart.appliedCoupon()) {
@@ -228,7 +232,10 @@ export class CheckoutComponent {
     this.couponError.set(false);
   }
 
+  readonly quoteReady = signal(false);
+
   submitOrder(): void {
+    if (!this.quoteReady()) return;
     const address = this.selectedAddress();
     const shippingMethodId = this.selectedShippingId();
     const paymentMethodId = this.selectedPaymentId();

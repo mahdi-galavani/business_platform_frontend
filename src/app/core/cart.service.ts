@@ -16,8 +16,6 @@ export interface CartItem {
 const CART_KEY = 'fandogh.cart.v1';
 const WISHLIST_KEY = 'fandogh.wishlist.v1';
 const COUPON_KEY = 'fandogh.coupon.v1';
-export const FREE_SHIPPING_THRESHOLD = 1800000;
-export const STANDARD_SHIPPING_FEE = 85000;
 
 @Injectable({ providedIn: 'root' })
 export class CartService {
@@ -40,21 +38,6 @@ export class CartService {
       return total + (item.oldPrice - item.price) * item.quantity;
     }, 0)
   );
-
-  readonly shippingFee = computed(() => {
-    if (this.items().length === 0) return 0;
-    return this.subtotal() >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
-  });
-
-  readonly remainingForFreeShipping = computed(() =>
-    Math.max(0, FREE_SHIPPING_THRESHOLD - this.subtotal())
-  );
-
-  readonly freeShippingProgress = computed(() =>
-    Math.min(100, Math.round((this.subtotal() / FREE_SHIPPING_THRESHOLD) * 100))
-  );
-
-  readonly total = computed(() => this.subtotal() + this.shippingFee());
 
   add(item: Omit<CartItem, 'quantity'>, quantity = 1): void {
     const qty = Math.max(1, quantity);

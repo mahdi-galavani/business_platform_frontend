@@ -117,6 +117,11 @@
           </div>
           <a class="quiet-btn" [routerLink]="['/site', slug(), 'courses']">مشاهده دوره‌ها</a>
         </div>
+        @for (request of applications(); track request['id']) {
+          @if (request['status'] !== 'APPROVED') {
+            <p>{{ request['title'] }} — {{ request['status'] === 'PENDING' ? 'در انتظار هماهنگی و تأیید واریز' : 'درخواست رد شد' }}</p>
+          }
+        }
         @if (enrollments().length) {
           <div class="account-courses">
             @for (item of enrollments(); track item['enrollmentId']) {

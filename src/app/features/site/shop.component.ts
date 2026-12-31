@@ -113,9 +113,9 @@ export class ShopComponent {
         this.loading.set(true);
         this.categories.set([]);
         this.products.set([]);
-        this.storefront.getProductCategories(slug).subscribe(cats => this.categories.set(cats));
         this.storefront.getProducts(slug).subscribe({
           next: list => {
+          this.categories.set([...new Set(list.map(product => product.category).filter(Boolean))]);
           this.products.set(list);
           this.loading.set(false);
           const qp = this.route.snapshot.queryParamMap;

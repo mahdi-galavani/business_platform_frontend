@@ -56,11 +56,19 @@
         <strong>{{ money(course().price) }} <small>تومان</small></strong>
       </div>
 
+      @if (course().price > 0) {
+        <p>برای هماهنگی واریز، شماره تماس خود را در حساب تکمیل کنید. ثبت‌نام پس از بررسی واریز و ظرفیت قطعی می‌شود.</p>
+      }
+      @if (error()) { <p role="alert">{{ error() }}</p> }
       <div class="fd-purchase-row">
-        <a class="fd-btn fd-btn-primary fd-buy-cta" [routerLink]="ctaLink()" [queryParams]="ctaQueryParams()">
-          {{ ctaLabel() }}
-          <app-icon name="arrowLeft"/>
-        </a>
+        @if (auth.authenticated()) {
+          <button class="fd-btn fd-btn-primary" [disabled]="busy()" (click)="enroll()">
+            {{ busy() ? 'در حال ثبت…' : course().price > 0 ? 'درخواست ثبت‌نام' : 'ثبت‌نام رایگان' }}
+          </button>
+        } @else {
+          <a class="fd-btn fd-btn-primary" routerLink="/register" [queryParams]="ctaQueryParams()">ثبت‌نام</a>
+          <a routerLink="/login" [queryParams]="ctaQueryParams()">ورود</a>
+        }
       </div>
     </div>
   </article>

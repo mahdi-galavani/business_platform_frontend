@@ -88,6 +88,10 @@ const product = [opt(f('categoryId', 'شناسه دسته')), opt(f('parentId', 
 const person = [f('displayName', 'نام نمایشی'), f('student', 'هنرجو', 'bool', true), f('instructor', 'مدرس', 'bool', false), opt(f('partnerId', 'شناسه شریک'))];
 const course = [f('title', 'عنوان'), f('level', 'سطح'), f('syllabus', 'شرح دوره', 'long', ''), f('tuition', 'شهریه', 'number', 0),
     f('currency', 'ارز', 'text', 'IRR'), opt(f('prerequisites', 'شناسه پیش‌نیازها (آرایه)', 'json')), opt(f('kit', 'اقلام کیت (آرایه)', 'json'))];
+const published = f('active', 'فعال', 'bool', true);
+const shopProduct = [f('sku', 'کد کالا'), f('name', 'نام'), f('category', 'دسته'), f('image', 'نشانی تصویر'),
+    opt(f('subtitle', 'عنوان فرعی')), opt(f('description', 'توضیح', 'long')), f('price', 'قیمت (تومان)', 'number'), published];
+const shipping = [f('title', 'عنوان'), f('eta', 'زمان تحویل'), f('fee', 'هزینه (تومان)', 'number', 0), published];
 const supplier = [opt(f('partnerId', 'شناسه شریک')), name, opt(f('paymentTerms', 'شرایط پرداخت')), f('active', 'فعال', 'bool', true)];
 const profile = [choice('partyType', 'نوع طرف', ['USER', 'STUDENT', 'SUPPLIER']), f('partyId', 'شناسه طرف'), f('displayName', 'نام نمایشی'),
     choice('lifecycle', 'مرحله', ['LEAD', 'CUSTOMER', 'OTHER'])];
@@ -101,7 +105,23 @@ const lessonFields = [f('title', 'عنوان'), f('body', 'متن درس', 'long
 export const catalog: Record<string, Section> = {
     commerce: {
         title: 'فروش و انبار', description: 'کاتالوگ، موجودی و چرخه سفارش‌ها', icon: 'box', resources: [
-            resource('کالاها', '/commerce/products', 'sku name unit price currency active', [post('کالای جدید', '/commerce/products', product), edit('/commerce/products/{id}', product)]),
+            resource('کالاهای سایت', '/storefront/products', 'sku name category price stockCount active', [
+                post('کالای سایت', '/storefront/products', shopProduct), edit('/storefront/products/{id}', shopProduct),
+                action('تغییر موجودی', '/storefront/products/{id}/stock', [f('delta', 'تعداد افزایش یا کاهش با علامت', 'number')])
+            ]),
+            resource('ارسال سایت', '/storefront/shipping', 'title fee eta active', [
+                post('روش ارسال', '/storefront/shipping', shipping), edit('/storefront/shipping/{id}', shipping)
+            ]),
+            resource('پرداخت سایت', '/storefront/payments', 'code title bankName cardNumber accountHolder active', [
+                post('ثبت یا جایگزینی روش', '/storefront/payments', [choice('code', 'روش', ['cod','card_to_card']),
+                    f('title', 'عنوان'), opt(f('bankName', 'بانک')), opt(f('cardNumber', 'شماره کارت')), opt(f('accountHolder', 'صاحب حساب')), published])
+            ]),
+            resource('سفارش‌های سایت', '/storefront/orders', 'orderCode status total bankTrackingCode recipient phone destination contents note', [
+                action('تغییر وضعیت', '/storefront/orders/{id}/transition', [
+                    choice('status', 'وضعیت مقصد', ['PREPARING','PAID','SHIPPED','DELIVERED','CANCELLED','RETURNED']),
+                    opt(f('trackingNumber', 'کد ارسال')), opt(f('note', 'توضیح'))])
+            ]),
+            resource('کالاهای انبار داخلی', '/commerce/products', 'sku name unit price currency active', [post('کالای جدید', '/commerce/products', product), edit('/commerce/products/{id}', product)]),
             resource('دسته‌ها', '/commerce/categories', 'id name', [post('دسته جدید', '/commerce/categories', [name])]),
             resource('انبارها', '/commerce/warehouses', 'id name', [post('انبار جدید', '/commerce/warehouses', [name]), action('افزودن محل', '/commerce/warehouses/{id}/locations', [name])]),
             resource('محل‌ها', '/commerce/locations', 'warehouseId id name'),
@@ -223,7 +243,14 @@ export const catalog: Record<string, Section> = {
                 post('ترم جدید', '/academy/terms', [name, f('startsOn', 'شروع', 'date'), f('endsOn', 'پایان', 'date')]),
                 edit('/academy/terms/{id}', [name, f('startsOn', 'شروع', 'date'), f('endsOn', 'پایان', 'date')])
             ]),
-            resource('کلاس‌ها', '/academy/classes', 'id courseId termId instructorId capacity status', [
+            resource('درخواست‌های شهریه‌دار', '/academy/applications', 'title username phone tuition currency status classId createdAt', [
+                action('بررسی واریز', '/academy/applications/{id}/decision', [choice('decision','تصمیم',['APPROVED','REJECTED']),
+                    opt(f('reference','مرجع واریز تأییدشده (برای تأیید الزامی)'))])
+            ]),
+            resource('کلاس‌ها', '/academy/classes', 'id courseId termId instructorId capacity status published', [
+                { ...action('انتشار در سایت', '/academy/classes/{id}/publication', [f('category','دسته'),
+                    choice('format','شیوه برگزاری',['حضوری','آنلاین','ترکیبی']), f('image','نشانی تصویر'),
+                    f('published','نمایش در سایت','bool',true)]), edit: true },
                 post('کلاس جدید', '/academy/classes', [f('courseId', 'شناسه دوره'), f('termId', 'شناسه ترم'), f('instructorId', 'شناسه مدرس'), f('capacity', 'ظرفیت', 'number', 20)]),
                 action('ثبت‌نام', '/academy/classes/{id}/enrollments', [f('studentId', 'شناسه هنرجو'), f('discount', 'تخفیف', 'number', 0)]),
                 action('لیست انتظار', '/academy/classes/{id}/waitlist', [f('studentId', 'شناسه هنرجو')]),

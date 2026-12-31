@@ -63,7 +63,7 @@
                 [selectedId]="selectedPaymentId()"
                 [note]="orderNote()"
                 [acceptedTerms]="acceptedTerms()"
-                [busy]="submitting()"
+                [busy]="submitting() || !quoteReady()"
                 [error]="submitError()"
                 (selectMethod)="selectedPaymentId.set($event.id)"
                 (noteChange)="orderNote.set($event)"

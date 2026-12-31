@@ -26,6 +26,7 @@ export class AccountComponent {
   readonly slug = computed(() => this.siteConfig.brand().slug || 'fandoq');
   readonly profile = signal<Row | null>(null);
   readonly orders = signal<Order[]>([]);
+  readonly applications = signal<Row[]>([]);
   readonly enrollments = signal<Row[]>([]);
   readonly error = signal('');
   readonly message = signal('');
@@ -42,9 +43,13 @@ export class AccountComponent {
       next: orders => this.orders.set(orders),
       error: error => this.error.set(errorMessage(error))
     });
+    this.api.get<Row[]>('/portal/academy/applications').subscribe({
+      next: rows => this.applications.set(rows),
+      error: err => this.error.set(errorMessage(err))
+    });
     this.api.get<Row[]>('/portal/academy/enrollments').subscribe({
       next: rows => this.enrollments.set(Array.isArray(rows) ? rows : []),
-      error: () => this.enrollments.set([])
+      error: err => this.error.set(errorMessage(err))
     });
   }
 

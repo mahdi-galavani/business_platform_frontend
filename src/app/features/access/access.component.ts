@@ -58,7 +58,7 @@ export class AccessComponent {
     for (const row of this.roleRows()) {
       let group = groups.get(row.id);
       if (!group) {
-        group = { id: row.id, roleKey: row.roleKey, permissions: [], isAdmin: row.roleKey === 'tenant_admin' };
+        group = { id: row.id, roleKey: row.roleKey, permissions: [], isAdmin: ['tenant_admin', 'customer'].includes(row.roleKey) };
         groups.set(row.id, group);
       }
       if (row.permissionKey) group.permissions.push(row.permissionKey);
@@ -215,8 +215,8 @@ export class AccessComponent {
       this.formError.set('کلید نقش باید با حرف کوچک لاتین شروع شود و فقط حروف کوچک، عدد، خط تیره و زیرخط داشته باشد.');
       return;
     }
-    if (!editing && roleKey === 'tenant_admin') {
-      this.formError.set('کلید tenant_admin رزرو شده است.');
+    if (!editing && ['tenant_admin','customer'].includes(roleKey)) {
+      this.formError.set('کلید این نقش رزرو شده است.');
       return;
     }
     this.formBusy.set(true);

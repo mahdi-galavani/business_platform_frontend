@@ -4,6 +4,8 @@ import { KeyValuePipe } from '@angular/common';
 import { forkJoin } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PlatformApi, Row, errorMessage } from '../../core/api';
+import { AuthSession } from '../../core/auth';
+import { Order } from '../../domain/models/commerce.models';
 import { Action, catalog, crossLinks, Field, relatedPaths, Resource } from '../../core/catalog';
 import { display, label } from '../../shared/formatting/labels';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -25,7 +27,14 @@ export class WorkspaceComponent {
   private api = inject(PlatformApi);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  config = computed(() => catalog[this.section()]);
+  private auth = inject(AuthSession);
+  config = computed(() => {
+    const config = catalog[this.section()];
+    if (!config || this.auth.hasPermission(this.section() + '.manage')) return config;
+    return { ...config, resources: config.resources.filter(resource =>
+      !resource.path.startsWith('/storefront/') && resource.path !== '/academy/applications')
+      .map(resource => ['academy', 'commerce'].includes(this.section()) ? { ...resource, actions: [] } : resource) };
+  });
   index = signal(0);
   resource = computed(() => this.config()?.resources[this.index()]);
   rows = signal<Row[]>([]);
@@ -81,7 +90,14 @@ export class WorkspaceComponent {
     const path = res.path.replace('{parent}', encodeURIComponent(this.parent().trim()));
     this.loading.set(true);
     this.api.get<Row[]>(path).subscribe({
-      next: rows => { if (current !== this.request) return; this.rows.set(Array.isArray(rows) ? rows : []); this.loading.set(false); },
+      next: rows => { if (current !== this.request) return; this.rows.set(!Array.isArray(rows) ? [] : path === '/storefront/orders' ? rows.map(row => {
+        const order = row as unknown as Order;
+        const { address, payment } = order;
+        return { ...order, id: order['orderCode'], total: order['pricing']?.total,
+          bankTrackingCode: payment?.bankTrackingCode, recipient: address?.recipientName, phone: address?.phone,
+          destination: [address?.province, address?.city, address?.streetAddress, address?.postalCode].join(' '),
+          contents: order['items']?.map(item => [item['name'], item['variant'], item['quantity']].join(' ')).join('، ') };
+      }) : rows); this.loading.set(false); },
       error: e => { if (current !== this.request) return; this.rows.set([]); this.error.set(errorMessage(e)); this.loading.set(false); }
     });
   }

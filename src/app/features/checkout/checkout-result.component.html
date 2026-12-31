@@ -42,39 +42,6 @@
             </div>
           </header>
 
-          @if (ord.payment.methodCode === 'shaparak' && ord.payment.status !== 'PAID') {
-            <section class="ck-gateway-box ord-no-print">
-              <div class="ck-gateway-head">
-                <div>
-                  <span class="ck-mini-tag">شبیه‌ساز درگاه شاپرک</span>
-                  <h2>تکمیل پرداخت اینترنتی</h2>
-                  <p class="fd-muted-text">
-                    در محیط واقعی، کاربر به درگاه بانکی هدایت می‌شود. برای آزمایش کامل سناریوی فروشگاه می‌توانید نتیجه تراکنش را شبیه‌سازی کنید.
-                  </p>
-                </div>
-                <strong class="ck-gateway-amount tabular">{{ money(ord.pricing.total) }} <small>تومان</small></strong>
-              </div>
-              @if (ord.payment.status === 'FAILED') {
-                <div class="notice">تراکنش قبلی ناموفق بود. می‌توانید دوباره اقدام به پرداخت کنید.</div>
-              }
-              <div class="ck-gateway-actions">
-                <button
-                  type="button"
-                  class="fd-btn fd-btn-primary"
-                  [disabled]="verifying()"
-                  (click)="verify('PAID')">
-                  {{ verifying() ? 'در حال تأیید…' : 'شبیه‌سازی پرداخت موفق' }}
-                </button>
-                <button
-                  type="button"
-                  class="fd-btn fd-btn-secondary"
-                  [disabled]="verifying()"
-                  (click)="verify('FAILED')">
-                  شبیه‌سازی تراکنش ناموفق
-                </button>
-              </div>
-            </section>
-          }
 
           @if (ord.payment.methodCode === 'card_to_card' && ord.payment.status === 'PENDING') {
             <section class="ck-gateway-box ord-no-print">

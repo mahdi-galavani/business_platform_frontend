@@ -31,18 +31,6 @@
           </a>
         </div>
       } @else {
-        <div class="fd-shipping-meter">
-          @if (cart.remainingForFreeShipping() === 0) {
-            <span>ارسال رایگان برای این سفارش فعال شده است.</span>
-          } @else {
-            <span class="tabular">
-              {{ money(cart.remainingForFreeShipping()) }} تومان تا ارسال رایگان (سفارش بالای {{ money(freeThreshold) }} تومان)
-            </span>
-          }
-          <div class="fd-progress-track">
-            <div class="fd-progress-fill" [style.width.%]="cart.freeShippingProgress()"></div>
-          </div>
-        </div>
 
         <div class="fd-cart-list">
           @for (item of cart.items(); track item.id + (item.variant || '')) {
@@ -102,14 +90,7 @@
               <span class="tabular">{{ money(cart.totalSavings()) }}− تومان</span>
             </div>
           }
-          <div class="fd-summary-row">
-            <span>هزینه ارسال پایه</span>
-            <span class="tabular">{{ cart.shippingFee() === 0 ? 'رایگان' : money(cart.shippingFee()) + ' تومان' }}</span>
-          </div>
-          <div class="fd-summary-total">
-            <span>مبلغ برآوردی</span>
-            <strong class="tabular">{{ money(cart.total()) }} <small>تومان</small></strong>
-          </div>
+          <p>مبلغ نهایی با هزینه ارسال در مرحله تسویه محاسبه می‌شود.</p>
           <button type="button" class="fd-btn fd-btn-primary fd-btn-block" (click)="goToCheckout()">
             ادامه و تکمیل خرید
           </button>

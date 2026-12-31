@@ -27,13 +27,6 @@ import {
   OrderRepository,
   StorefrontRepository
 } from '../ports/repositories';
-import { COURSE_CATEGORIES, PRODUCT_CATEGORIES } from '../seed/fandogh.seed';
-
-/**
- * Production HTTP adapters wired to `API_ENDPOINTS`.
- * Enable by setting `DOMAIN_CONFIG.useBackendApi = true` in `src/app/domain/config.ts`.
- * Full API contract & DTO spec lives in `/docs/BACKEND_API_SPEC.md`.
- */
 
 /** Converts Angular HttpErrorResponse (ProblemDetail or storefront `{code,message}`) into a readable Error. */
 function friendlyErrors<T>(): MonoTypeOperatorFunction<T> {
@@ -73,8 +66,7 @@ export class HttpStorefrontAdapter implements StorefrontRepository {
 
   getProductCategories(slug: string): Observable<readonly string[]> {
     return this.getProducts(slug).pipe(
-      map(list => Array.from(new Set(list.map(p => p.category).filter(Boolean)))),
-      catchError(() => of(PRODUCT_CATEGORIES))
+      map(list => Array.from(new Set(list.map(p => p.category).filter(Boolean))))
     );
   }
 
@@ -100,8 +92,7 @@ export class HttpStorefrontAdapter implements StorefrontRepository {
 
   getCourseCategories(slug: string): Observable<readonly string[]> {
     return this.getCourses(slug).pipe(
-      map(list => Array.from(new Set(list.map(c => c.category).filter(Boolean)))),
-      catchError(() => of(COURSE_CATEGORIES))
+      map(list => Array.from(new Set(list.map(c => c.category).filter(Boolean))))
     );
   }
 

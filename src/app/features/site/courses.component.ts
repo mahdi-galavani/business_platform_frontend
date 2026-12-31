@@ -93,9 +93,9 @@ export class CoursesComponent {
         this.loading.set(true);
         this.categories.set([]);
         this.courses.set([]);
-        this.storefront.getCourseCategories(slug).subscribe(cats => this.categories.set(cats));
         this.storefront.getCourses(slug).subscribe({
           next: list => {
+            this.categories.set([...new Set(list.map(course => course.category).filter(Boolean))]);
             this.courses.set(list);
             this.loading.set(false);
             const qp = this.route.snapshot.queryParamMap;

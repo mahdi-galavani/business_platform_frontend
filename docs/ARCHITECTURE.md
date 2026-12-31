@@ -1,5 +1,7 @@
 # معماری پروژه فندق (Frontend Architecture)
 
+> مسیرهای اجرایی فعلی در [راهنمای ویترین](STOREFRONT.md) آمده‌اند. آداپتر محلی فقط برای کد آزمایشی قدیمی باقی مانده و در برنامه ثبت نمی‌شود.
+
 این پروژه با **Angular (Standalone Components + Signals)** طراحی شده و با الگوی **Ports & Adapters** به‌گونه‌ای سازمان‌دهی شده است که تمام داده‌های فروشگاه و آکادمی به‌سادگی از حالت محلی (`localStorage`) به بک‌اند واقعی (Java/Spring Boot، Node.js، Go، Python و غیره) متصل شوند.
 
 ---
@@ -9,7 +11,7 @@
 ```text
 src/app/
 ├── domain/                       # هسته دامین و لایه دسترسی به داده (مستقل از UI)
-│   ├── config.ts                 # سوییچ اصلی اتصال به بک‌اند (useBackendApi)
+│   ├── config.ts                 # پیشوند API و نشانی پیش‌فرض سایت
 │   ├── site.config.ts            # تنظیمات برند، هدر، فوتر، تماس، آدرس و شبکه‌های اجتماعی (وایت‌لیبل)
 │   ├── api/
 │   │   └── endpoints.ts          # منبع واحد آدرس‌های REST API
@@ -62,26 +64,9 @@ src/app/
 
 ---
 
-## ۲. روش اتصال به بک‌اند واقعی (تنها یک تغییر)
+## ۲. اتصال به بک‌اند
 
-در فایل `src/app/domain/config.ts`:
-
-```ts
-export const DOMAIN_CONFIG = {
-  useBackendApi: true, // ← از false به true تغییر دهید
-  apiBaseUrl: '/api/v1',
-  defaultSiteSlug: 'fandoq',
-  currency: 'IRT' as const,
-  vatRate: 0.1,
-  freeShippingThreshold: 1_800_000
-} as const;
-```
-
-در `src/app/domain/providers.ts` این پرچم باعث می‌شود به‌جای `Local*Adapter`، پیاده‌سازی‌های `Http*Adapter` تزریق شوند **بدون تغییر هیچ کامپوننت یا صفحه UI**.
-
-در صورت تفاوت مسیرهای REST سرور، تنها فایل `src/app/domain/api/endpoints.ts` را ویرایش کنید.
-
----
+در `providers.ts` فقط آداپترهای HTTP ثبت می‌شوند. مسیر `/api/v1` را به سرور سازمان متصل کنید. تغییر تنظیمات محلی، منبع داده را عوض نمی‌کند.
 
 ## ۳. قرارداد تاریخ شمسی / میلادی
 
@@ -108,7 +93,7 @@ export const DOMAIN_CONFIG = {
 | `/site/:slug/shop` | عمومی | فروشگاه با جستجو، فیلترها، مرتب‌سازی، جزئیات محصول و دیدگاه‌ها |
 | `/site/:slug/courses` | عمومی | فهرست و فیلتر دوره‌های آموزشی |
 | `/site/:slug/checkout` | عمومی | فرایند سه‌مرحله‌ای تسویه حساب (نشانی، ارسال شمسی، پرداخت و کد تخفیف) |
-| `/site/:slug/checkout/result?order=CODE` | عمومی | نتیجه پرداخت، شبیه‌ساز درگاه شاپرک، ثبت فیش کارت‌به‌کارت و رسید چاپی |
+| `/site/:slug/checkout/result?order=CODE` | نیازمند ورود | وضعیت سفارش، ثبت فیش کارت‌به‌کارت و رسید چاپی |
 | `/site/:slug/orders` | عمومی | پیگیری سفارش با کد رهگیری، سوابق، فیلتر وضعیت، لغو و مرجوعی |
 | `/site/:slug/cart` | `requireAuth` | سبد خرید متصل به بک‌اند سروری |
 | `/account` | `requireAuth` | حساب کاربری و پروفایل |

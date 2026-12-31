@@ -25,8 +25,8 @@ export const API_ENDPOINTS = {
   articles: (slug: string) => `${BASE}/public/${encodeURIComponent(slug)}/articles`,
   testimonials: (slug: string) => `${BASE}/public/${encodeURIComponent(slug)}/testimonials`,
 
-  shippingMethods: () => `${BASE}/public/shipping/methods`,
-  paymentMethods: () => `${BASE}/public/payments/methods`,
+  shippingMethods: () => `${BASE}/tenant/portal/shipping/methods`,
+  paymentMethods: () => `${BASE}/tenant/portal/payments/methods`,
   validateCoupon: () => `${BASE}/tenant/portal/shop/coupons/validate`,
 
   addresses: () => `${BASE}/tenant/portal/account/addresses`,
