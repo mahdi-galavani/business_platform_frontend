@@ -16,6 +16,7 @@ export interface ProductReview {
 }
 
 export interface FandoghProduct {
+  gallery?: string[];
   id: string;
   sku?: string;
   name: string;

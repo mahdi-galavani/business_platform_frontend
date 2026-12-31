@@ -89,8 +89,11 @@ const person = [f('displayName', 'نام نمایشی'), f('student', 'هنرج�
 const course = [f('title', 'عنوان'), f('level', 'سطح'), f('syllabus', 'شرح دوره', 'long', ''), f('tuition', 'شهریه', 'number', 0),
     f('currency', 'ارز', 'text', 'IRR'), opt(f('prerequisites', 'شناسه پیش‌نیازها (آرایه)', 'json')), opt(f('kit', 'اقلام کیت (آرایه)', 'json'))];
 const published = f('active', 'فعال', 'bool', true);
-const shopProduct = [f('sku', 'کد کالا'), f('name', 'نام'), f('category', 'دسته'), f('image', 'نشانی تصویر'),
+const shopProduct = [f('sku', 'کد کالا'), f('name', 'نام'), opt(f('categoryId', 'دسته‌بندی')),
     opt(f('subtitle', 'عنوان فرعی')), opt(f('description', 'توضیح', 'long')), f('price', 'قیمت (تومان)', 'number'), published];
+const removeRow = (path: string): Action => ({label:'حذف',method:'DELETE',path,fields:[],row:true,confirm:true});
+const paymentFields = [choice('code', 'روش', ['cod','card_to_card']), f('title', 'عنوان'),
+    opt(f('bankName', 'بانک')), opt(f('cardNumber', 'شماره کارت')), opt(f('accountHolder', 'صاحب حساب')), published];
 const shipping = [f('title', 'عنوان'), f('eta', 'زمان تحویل'), f('fee', 'هزینه (تومان)', 'number', 0), published];
 const supplier = [opt(f('partnerId', 'شناسه شریک')), name, opt(f('paymentTerms', 'شرایط پرداخت')), f('active', 'فعال', 'bool', true)];
 const profile = [choice('partyType', 'نوع طرف', ['USER', 'STUDENT', 'SUPPLIER']), f('partyId', 'شناسه طرف'), f('displayName', 'نام نمایشی'),
@@ -106,15 +109,17 @@ export const catalog: Record<string, Section> = {
     commerce: {
         title: 'فروش و انبار', description: 'کاتالوگ، موجودی و چرخه سفارش‌ها', icon: 'box', resources: [
             resource('کالاهای سایت', '/storefront/products', 'sku name category price stockCount active', [
-                post('کالای سایت', '/storefront/products', shopProduct), edit('/storefront/products/{id}', shopProduct),
+                post('افزودن کالا', '/storefront/products', [...shopProduct, f('initialStock','موجودی اولیه','number',0)]),
+                edit('/storefront/products/{id}', shopProduct),
+                removeRow('/storefront/products/{id}'),
                 action('تغییر موجودی', '/storefront/products/{id}/stock', [f('delta', 'تعداد افزایش یا کاهش با علامت', 'number')])
             ]),
             resource('ارسال سایت', '/storefront/shipping', 'title fee eta active', [
-                post('روش ارسال', '/storefront/shipping', shipping), edit('/storefront/shipping/{id}', shipping)
+                post('روش ارسال', '/storefront/shipping', shipping), edit('/storefront/shipping/{id}', shipping), removeRow('/storefront/shipping/{id}')
             ]),
             resource('پرداخت سایت', '/storefront/payments', 'code title bankName cardNumber accountHolder active', [
-                post('ثبت یا جایگزینی روش', '/storefront/payments', [choice('code', 'روش', ['cod','card_to_card']),
-                    f('title', 'عنوان'), opt(f('bankName', 'بانک')), opt(f('cardNumber', 'شماره کارت')), opt(f('accountHolder', 'صاحب حساب')), published])
+                post('ثبت یا جایگزینی روش', '/storefront/payments', paymentFields),
+                {...post('ویرایش','/storefront/payments',paymentFields,true),edit:true}, removeRow('/storefront/payments/{id}')
             ]),
             resource('سفارش‌های سایت', '/storefront/orders', 'orderCode status total bankTrackingCode recipient phone destination contents note', [
                 action('تغییر وضعیت', '/storefront/orders/{id}/transition', [
@@ -122,7 +127,7 @@ export const catalog: Record<string, Section> = {
                     opt(f('trackingNumber', 'کد ارسال')), opt(f('note', 'توضیح'))])
             ]),
             resource('کالاهای انبار داخلی', '/commerce/products', 'sku name unit price currency active', [post('کالای جدید', '/commerce/products', product), edit('/commerce/products/{id}', product)]),
-            resource('دسته‌ها', '/commerce/categories', 'id name', [post('دسته جدید', '/commerce/categories', [name])]),
+            resource('دسته‌ها', '/commerce/categories', 'id name', [post('دسته جدید', '/commerce/categories', [name]), edit('/storefront/categories/{id}',[name]), removeRow('/storefront/categories/{id}')]),
             resource('انبارها', '/commerce/warehouses', 'id name', [post('انبار جدید', '/commerce/warehouses', [name]), action('افزودن محل', '/commerce/warehouses/{id}/locations', [name])]),
             resource('محل‌ها', '/commerce/locations', 'warehouseId id name'),
             resource('موجودی', '/commerce/balances', 'warehouseId locationId productId onHand reserved minimumQuantity', [

@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { KeyValuePipe } from '@angular/common';
+import { GridActionsComponent, OperationFeedback } from '../../shared/ui/grid-actions.component';
 import { forkJoin } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PlatformApi, Row, errorMessage } from '../../core/api';
@@ -19,7 +19,7 @@ import { ReportsComponent } from '../reports/reports.component';
 import { MarkdownComponent } from '../../shared/ui/markdown.component';
 
 @Component({
-  imports: [FormsModule, KeyValuePipe, IconComponent, JalaliDatePickerComponent, ReportsComponent, MarkdownComponent],
+  imports: [FormsModule, GridActionsComponent, IconComponent, JalaliDatePickerComponent, ReportsComponent, MarkdownComponent],
   templateUrl: './workspace.component.html'
 })
 export class WorkspaceComponent {
@@ -107,7 +107,44 @@ export class WorkspaceComponent {
     this.parent.set(value); this.rows.set([]); this.selected.set(null);
     this.loading.set(false); this.error.set(''); this.page.set(0);
   }
-  select(row: Row) { this.selected.set(this.selected() === row ? null : row); }
+  readonly feedback = inject(OperationFeedback);
+  readonly categories = signal<Row[]>([]);
+  readonly photos = signal<string[]>([]);
+  readonly reading = signal(false);
+  readonly productForm = computed(() => this.resource()?.path === '/storefront/products'
+    && ['POST','PUT'].includes(this.action()?.method ?? '') && !this.action()?.path.endsWith('/stock'));
+
+  async addPhotos(input: HTMLInputElement) {
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (files.length + this.photos().length > 5 || files.some(file =>
+        !['image/jpeg', 'image/png'].includes(file.type) || file.size > 2097152)) {
+      this.feedback.show('حداکثر ۵ عکس JPEG یا PNG، هرکدام تا ۲ مگابایت مجاز است.', true);
+      return;
+    }
+    const version = this.formVersion;
+    this.reading.set(true);
+    try {
+      const urls = await Promise.all(files.map(file => new Promise<string>((resolve,reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      })));
+      if (version === this.formVersion) this.photos.update(previous => [...previous, ...urls]);
+    } catch {
+      this.feedback.show('خواندن تصویر ممکن نشد.', true);
+    } finally {
+      this.reading.set(false);
+    }
+  }
+
+  changePhoto(index: number, remove: boolean) {
+    const photos = [...this.photos()];
+    const [photo] = photos.splice(index,1);
+    if (!remove) photos.unshift(photo);
+    this.photos.set(photos);
+  }
   rowActions(res: Resource | undefined) { return (res?.actions ?? []).filter(a => a.row); }
   topActions(res: Resource | undefined) { return (res?.actions ?? []).filter(a => !a.row); }
   related() {
@@ -154,6 +191,21 @@ export class WorkspaceComponent {
       this.values[field.key] = value ?? (field.type === 'bool' ? false : '');
     }
     this.action.set(a);
+    if (this.productForm()) {
+      const row = a.edit ? this.selected() : null;
+      this.photos.set(row?.['galleryJson'] ? JSON.parse(String(row['galleryJson'])) :
+        row?.['image'] ? [String(row['image'])] : []);
+      this.categories.set([]);
+      this.preparing.set(true);
+      this.api.get<Row[]>('/storefront/categories').subscribe({
+        next: categories => {
+          if (version !== this.formVersion) return;
+          this.categories.set(categories);
+          this.preparing.set(false);
+        },
+        error: error => { if (version === this.formVersion) this.formError.set(errorMessage(error)); }
+      });
+    }
     if (a.edit && this.section() === 'academy' && this.index() === 0) {
       const id = String(this.selected()?.['id']);
       this.preparing.set(true);
@@ -175,7 +227,7 @@ export class WorkspaceComponent {
   close() { if (this.busy()) return; this.formVersion++; this.preparing.set(false); this.action.set(null); }
   submit() {
     const a = this.action();
-    if (!a || this.busy() || this.preparing()) return;
+    if (!a || this.busy() || this.preparing() || this.reading()) return;
     let path = a.path.replace('{id}', encodeURIComponent(String(this.selected()?.['id'] ?? '')))
       .replace('{parent}', encodeURIComponent(this.parent().trim()));
     const body: Record<string, unknown> = {};
@@ -203,10 +255,11 @@ export class WorkspaceComponent {
         else body[field.key] = raw;
       }
     } catch (e) { this.formError.set(e instanceof SyntaxError ? 'ساختار JSON معتبر نیست.' : e instanceof Error ? e.message : 'ورودی معتبر نیست.'); return; }
+    if (this.productForm()) body['gallery'] = this.photos();
     this.busy.set(true); this.formError.set('');
     this.api.send(a.method, path, a.array ? body['items'] : Object.keys(body).length ? body : undefined).subscribe({
-      next: () => { this.busy.set(false); this.action.set(null); this.message.set('عملیات با موفقیت انجام شد.'); this.load(); },
-      error: e => { this.busy.set(false); this.formError.set(errorMessage(e)); }
+      next: () => { this.busy.set(false); this.action.set(null); this.feedback.show(a.method === 'DELETE' ? 'حذف با موفقیت انجام شد.' : 'تغییرات با موفقیت ثبت شد.'); this.load(); },
+      error: e => { this.busy.set(false); this.feedback.show(errorMessage(e), true); }
     });
   }
   fieldValue(field: Field) { return this.values[field.key]; }

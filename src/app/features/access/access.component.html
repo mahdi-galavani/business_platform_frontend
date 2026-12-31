@@ -50,14 +50,14 @@
         </div>
         <footer>
           @if (role.isAdmin) {
-            <small class="muted">نقش مدیر سازمان دارای همه دسترسی‌های فعال است و قابل حذف یا ویرایش نیست.</small>
+            <small class="muted">این نقش سیستمی قابل حذف یا ویرایش نیست.</small>
           } @else {
-            <button type="button" class="quiet-btn" (click)="openEditRole(role)">
+            <app-grid-actions><button type="button" (click)="openEditRole(role)">
               <app-icon name="edit"/> ویرایش دسترسی‌ها
             </button>
-            <button type="button" class="quiet-btn is-danger" (click)="openDeleteRole(role)">
+            <button type="button" class="danger" (click)="openDeleteRole(role)">
               <app-icon name="trash"/> حذف نقش
-            </button>
+            </button></app-grid-actions>
           }
         </footer>
       </article>
@@ -82,6 +82,7 @@
           @for (role of roles(); track role.id) {
             <th dir="ltr">{{ role.roleKey }}</th>
           }
+          <th class="ops">عملیات</th>
         </tr>
       </thead>
       <tbody>
@@ -105,10 +106,11 @@
                 </label>
               </td>
             }
+            <td><app-grid-actions [details]="user"/></td>
           </tr>
         } @empty {
           <tr>
-            <td [attr.colspan]="roles().length + 1" class="empty-state">
+            <td [attr.colspan]="roles().length + 2" class="empty-state">
               {{ loading() ? 'در حال دریافت کاربران…' : 'کاربری برای نمایش وجود ندارد.' }}
             </td>
           </tr>

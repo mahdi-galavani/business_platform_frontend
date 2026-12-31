@@ -1,3 +1,4 @@
+import { GridActionsComponent, OperationFeedback } from '../../shared/ui/grid-actions.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, Observable } from 'rxjs';
@@ -25,10 +26,11 @@ const ROLE_KEY_PATTERN = /^[a-z][a-z0-9_-]{1,99}$/;
 
 @Component({
   selector: 'app-access',
-  imports: [FormsModule, IconComponent],
+  imports: [GridActionsComponent, FormsModule, IconComponent],
   templateUrl: './access.component.html'
 })
 export class AccessComponent {
+  private readonly feedback = inject(OperationFeedback);
   private readonly api = inject(PlatformApi);
   private readonly auth = inject(AuthSession);
 
@@ -156,7 +158,7 @@ export class AccessComponent {
     this.api.send<void>('PUT', `/access/roles/${role.id}/members/${user.id}`, { assigned }).subscribe({
       next: () => {
         this.busyKey.set('');
-        this.message.set(assigned
+        this.feedback.show(assigned
           ? `نقش «${roleLabel(role.roleKey)}» به کاربر «${user.username}» داده شد.`
           : `نقش «${roleLabel(role.roleKey)}» از کاربر «${user.username}» گرفته شد.`);
         this.loadUsers();
@@ -229,14 +231,14 @@ export class AccessComponent {
         this.formBusy.set(false);
         this.editorOpen.set(false);
         this.editingRole.set(null);
-        this.message.set(editing
+        this.feedback.show(editing
           ? `دسترسی‌های نقش «${roleLabel(roleKey)}» ذخیره شد.`
           : `نقش «${roleLabel(roleKey)}» ایجاد شد.`);
         this.loadRoles();
       },
       error: (err: unknown) => {
         this.formBusy.set(false);
-        this.formError.set(errorMessage(err));
+        this.feedback.show(errorMessage(err), true);
       }
     });
   }
@@ -263,12 +265,12 @@ export class AccessComponent {
       next: () => {
         this.deleteBusy.set(false);
         this.deleteTarget.set(null);
-        this.message.set(`نقش «${roleLabel(role.roleKey)}» حذف شد.`);
+        this.feedback.show(`نقش «${roleLabel(role.roleKey)}» حذف شد.`);
         this.loadRoles();
       },
       error: err => {
         this.deleteBusy.set(false);
-        this.deleteError.set(errorMessage(err));
+        this.feedback.show(errorMessage(err), true);
       }
     });
   }

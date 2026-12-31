@@ -1,3 +1,4 @@
+import { GridActionsComponent, OperationFeedback } from '../../shared/ui/grid-actions.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PlatformApi, errorMessage } from '../../core/api';
@@ -48,10 +49,11 @@ function emptyForm(): UserForm {
 
 @Component({
   selector: 'app-users',
-  imports: [FormsModule, IconComponent],
+  imports: [GridActionsComponent, FormsModule, IconComponent],
   templateUrl: './users.component.html'
 })
 export class UsersComponent {
+  private readonly feedback = inject(OperationFeedback);
   private readonly api = inject(PlatformApi);
   private readonly auth = inject(AuthSession);
 
@@ -232,14 +234,14 @@ export class UsersComponent {
         this.busy.set(false);
         this.formOpen.set(false);
         this.editing.set(null);
-        this.message.set(editing
+        this.feedback.show(editing
           ? `کاربر «${user.username}» با موفقیت ویرایش شد.`
           : `کاربر «${user.username}» با موفقیت ایجاد شد.`);
         this.load();
       },
       error: err => {
         this.busy.set(false);
-        this.formError.set(errorMessage(err));
+        this.feedback.show(errorMessage(err), true);
       }
     });
   }
@@ -266,12 +268,12 @@ export class UsersComponent {
       next: () => {
         this.deleteBusy.set(false);
         this.deleteTarget.set(null);
-        this.message.set(`کاربر «${target.username}» از سازمان حذف شد.`);
+        this.feedback.show(`کاربر «${target.username}» از سازمان حذف شد.`);
         this.load();
       },
       error: err => {
         this.deleteBusy.set(false);
-        this.deleteError.set(errorMessage(err));
+        this.feedback.show(errorMessage(err), true);
       }
     });
   }

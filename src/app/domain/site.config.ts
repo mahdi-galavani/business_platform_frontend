@@ -151,7 +151,7 @@ export const SITE_CONFIG: SiteConfig = {
       id: 'instagram',
       label: 'اینستاگرام',
       handle: '@fandogh.academy',
-      url: 'https://instagram.com/fandogh.academy',
+      url: 'https://instagram.com/fandoqacademy',
       enabled: true
     },
     {
@@ -165,7 +165,7 @@ export const SITE_CONFIG: SiteConfig = {
       id: 'whatsapp',
       label: 'واتساپ',
       handle: 'پشتیبانی مستقیم',
-      url: 'https://wa.me/989123456789',
+      url: 'https://wa.me/989027927121',
       enabled: true
     },
     {

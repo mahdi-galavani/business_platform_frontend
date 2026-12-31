@@ -33,13 +33,13 @@
 @if (data()) {
   @if (!enrollmentId()) {
     <section class="panel"><h2>هنرجویان کلاس</h2>
-      <div class="table-wrap"><table><thead><tr><th>نام</th><th>وضعیت</th><th>درس‌های تکمیل‌شده</th><th></th></tr></thead>
+      <div class="table-wrap"><table><thead><tr><th>نام</th><th>وضعیت</th><th>درس‌های تکمیل‌شده</th><th class="ops">عملیات</th></tr></thead>
         <tbody>@for (row of list('roster'); track row['enrollmentId']) {
           <tr><td>{{ display(row['studentName']) }}</td><td>{{ display(row['status']) }}</td>
             <td>{{ display(row['completedLessons']) }}</td><td>
-              @if (row['status'] === 'ENROLLED' || row['status'] === 'COMPLETED') {
+              <app-grid-actions [details]="row">@if (row['status'] === 'ENROLLED' || row['status'] === 'COMPLETED') {
                 <a class="quiet-btn" [routerLink]="['/learning-room', classId(), row['enrollmentId']]">نمای هنرجو</a>
-              }
+              }</app-grid-actions>
             </td></tr>
         } @empty { <tr><td colspan="4" class="empty-state">هنرجویی وجود ندارد.</td></tr> }</tbody>
       </table></div>

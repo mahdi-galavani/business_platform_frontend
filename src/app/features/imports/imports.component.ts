@@ -1,13 +1,15 @@
+import { GridActionsComponent, OperationFeedback } from '../../shared/ui/grid-actions.component';
 import { Component, inject, signal } from '@angular/core';
 import { PlatformApi, Row, errorMessage } from '../../core/api';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { display } from '../../shared/formatting/labels';
 
 @Component({
-  imports: [IconComponent],
+  imports: [GridActionsComponent, IconComponent],
   templateUrl: './imports.component.html'
 })
 export class ImportsComponent {
+  private readonly feedback = inject(OperationFeedback);
   private api = inject(PlatformApi);
   types = [{ key: 'PRODUCTS', label: 'کالاها' }, { key: 'SUPPLIERS', label: 'تأمین‌کنندگان' }, { key: 'COURSES', label: 'دوره‌ها' }];
   type = signal('PRODUCTS');
@@ -40,7 +42,7 @@ export class ImportsComponent {
     this.busy.set(true); this.error.set(''); this.message.set('');
     this.api.preview(this.type(), file).subscribe({
       next: r => { this.batch.set(r); this.busy.set(false); this.details(String(r['id'])); this.list(); },
-      error: e => { this.error.set(errorMessage(e)); this.busy.set(false); }
+      error: e => { this.feedback.show(errorMessage(e), true); this.busy.set(false); }
     });
   }
   details(id: string) {
@@ -57,10 +59,10 @@ export class ImportsComponent {
     this.api.send<Row>('POST', '/data-import/' + encodeURIComponent(String(batch['id'])) + '/commit').subscribe({
       next: r => {
         this.batch.set(r); this.busy.set(false);
-        this.message.set(r['status'] === 'COMMITTED' ? 'داده‌ها ثبت شدند.' : 'ثبت انجام نشد. خطاهای ردیف‌ها را بررسی کنید.');
+        this.feedback.show(r['status'] === 'COMMITTED' ? 'داده‌ها ثبت شدند.' : 'ثبت انجام نشد. خطاهای ردیف‌ها را بررسی کنید.', r['status'] !== 'COMMITTED');
         this.details(String(r['id'])); this.list();
       },
-      error: e => { this.busy.set(false); this.error.set(errorMessage(e)); }
+      error: e => { this.busy.set(false); this.feedback.show(errorMessage(e), true); }
     });
   }
   template() {

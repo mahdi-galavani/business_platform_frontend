@@ -39,8 +39,8 @@
             }
           </div>
         }
-        <div class="table-wrap"><table><thead><tr>@for (c of group.columns; track c) { <th>{{ label(c) }}</th> }</tr></thead>
-          <tbody>@for (row of group.rows; track $index) { <tr>@for (c of group.columns; track c) { <td>{{ display(row[c]) }}</td> }</tr> }</tbody>
+        <div class="table-wrap"><table><thead><tr>@for (c of group.columns; track c) { <th>{{ label(c) }}</th> }<th class="ops">عملیات</th></tr></thead>
+          <tbody>@for (row of group.rows; track $index) { <tr>@for (c of group.columns; track c) { <td>{{ display(row[c]) }}</td> }<td><app-grid-actions [details]="row"/></td></tr> }</tbody>
         </table></div>
       } @else { <p class="muted">داده‌ای در این بخش وجود ندارد.</p> }
     </section>

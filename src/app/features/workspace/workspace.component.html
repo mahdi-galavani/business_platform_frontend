@@ -46,12 +46,34 @@
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>انتخاب</th>@for (col of res.columns; track col) { <th>{{ label(col) }}</th> }</tr></thead>
+          <thead><tr>@for (col of res.columns; track col) { <th>{{ label(col) }}</th> }<th class="ops">عملیات</th></tr></thead>
           <tbody>
             @for (row of visible(); track $index) {
-              <tr [class.row-selected]="selected() === row">
-                <td><button class="select-row" [attr.aria-label]="'انتخاب ردیف ' + ($index + 1)" [attr.aria-pressed]="selected() === row" (click)="select(row)">{{ selected() === row ? '✓' : '○' }}</button></td>
-                @for (col of res.columns; track col) { <td [class.id-cell]="col.endsWith('Id') || col === 'id'">{{ display(row[col]) }}</td> }
+              <tr>
+                @for (col of res.columns; track col) {
+                  <td [class.id-cell]="col.endsWith('Id') || col === 'id'">{{ display(row[col]) }}</td>
+                }
+                <td><app-grid-actions [details]="row">
+                  @for (actionItem of rowActions(res); track actionItem.label) {
+                    <button type="button" [class.danger]="actionItem.method === 'DELETE'"
+                      (click)="selected.set(row); open(actionItem)">{{ actionItem.label }}</button>
+                  }
+                  @if (res.path === '/academy/classes') {
+                    <button type="button" (click)="selected.set(row); openClassroom()">نمای کلاس</button>
+                  }
+                  @if (res.path === '/crm/profiles') {
+                    <button type="button" (click)="selected.set(row); showOverview()">نمای یکپارچه پرونده</button>
+                  }
+                  @for (child of related(); track child.path) {
+                    <button type="button" (click)="selected.set(row); openRelated(child)">{{ child.label }}</button>
+                  }
+                  @for (link of externalRelated(); track link.path) {
+                    <button type="button" (click)="selected.set(row); openExternal(link)">{{ link.label }}</button>
+                  }
+                  @if (row['id']) {
+                    <button type="button" (click)="selected.set(row); copyId()">کپی شناسه</button>
+                  }
+                </app-grid-actions></td>
               </tr>
             } @empty {
               <tr><td [attr.colspan]="res.columns.length + 1" class="empty-state">
@@ -67,35 +89,6 @@
         <span>صفحه {{ (page() + 1).toLocaleString('fa-IR') }} از {{ pageCount().toLocaleString('fa-IR') }}</span>
         <button class="quiet-btn" [disabled]="page() + 1 >= pageCount()" (click)="page.set(page() + 1)">بعدی</button>
       </div>
-      @if (selected(); as row) {
-        <div class="selection-panel">
-          <div class="panel-heading"><h3>ردیف انتخاب‌شده</h3>
-            @if (row['id']) { <button class="quiet-btn" (click)="copyId()">کپی شناسه</button> }
-          </div>
-          <dl class="details-grid">
-            @for (entry of row | keyvalue; track entry.key) {
-              <div><dt>{{ label(entry.key) }}</dt><dd>{{ display(entry.value) }}</dd></div>
-            }
-          </dl>
-          <div class="button-row">
-            @if (res.path === '/academy/classes') {
-              <button class="quiet-btn" (click)="openClassroom()">نمای کلاس</button>
-            }
-            @if (section() === 'crm' && res.path === '/crm/profiles') {
-              <button class="quiet-btn" (click)="showOverview()" [disabled]="overviewLoading()">نمای یکپارچه پرونده</button>
-            }
-            @for (a of rowActions(res); track a.label) {
-              <button class="quiet-btn" (click)="open(a)">{{ a.label }}</button>
-            }
-            @for (r of related(); track r.path) {
-              <button class="quiet-btn" (click)="openRelated(r)">{{ r.label }}</button>
-            }
-            @for (link of externalRelated(); track link.path) {
-              <button class="quiet-btn" (click)="openExternal(link)">{{ link.label }}</button>
-            }
-          </div>
-        </div>
-      }
     </section>
   }
 } @else {
@@ -126,11 +119,22 @@
   <div class="modal-back" (click)="close()">
     <section class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="a.label" (click)="$event.stopPropagation()">
       <div class="dialog-head"><h2>{{ a.label }}</h2><button class="icon-btn" aria-label="بستن" (click)="close()"><app-icon name="close"/></button></div>
-      @if (a.confirm) { <p class="muted">این عملیات روی داده‌های ردیف انتخاب‌شده اعمال می‌شود. اطلاعات را بررسی کنید.</p> }
+      @if (a.method === 'DELETE') {
+        <p>حذف «{{ selected()?.['name'] || selected()?.['title'] || selected()?.['id'] }}» را تأیید می‌کنید؟</p>
+      } @else if (a.confirm) { <p class="muted">این عملیات روی داده‌های ردیف انتخاب‌شده اعمال می‌شود. اطلاعات را بررسی کنید.</p> }
       <form (ngSubmit)="submit()">
         <div class="form-grid">
           @for (field of a.fields; track field.key) {
-            @if (field.type === 'date' || field.type === 'time') {
+            @if (productForm() && field.key === 'categoryId') {
+              <label>دسته‌بندی
+                <select name="categoryId" [(ngModel)]="values['categoryId']">
+                  <option value="">بدون دسته</option>
+                  @for (category of categories(); track category['id']) {
+                    <option [value]="category['id']">{{ category['name'] }}</option>
+                  }
+                </select>
+              </label>
+            } @else if (field.type === 'date' || field.type === 'time') {
               <div class="form-field">
                 <label [attr.for]="'wf-' + field.key">{{ field.label }} @if (field.optional) { <small class="muted">اختیاری</small> }</label>
                 <app-jalali-date-picker
@@ -148,7 +152,7 @@
                     <span class="check-field"><input type="checkbox" [name]="field.key" [ngModel]="fieldValue(field)" (ngModelChange)="setValue(field, $event)"> فعال</span>
                   }
                   @case ('choice') {
-                    <select [name]="field.key" [ngModel]="fieldValue(field)" (ngModelChange)="setValue(field, $event)">
+                    <select [disabled]="!!a.edit && field.key === 'code' && resource()?.path === '/storefront/payments'" [name]="field.key" [ngModel]="fieldValue(field)" (ngModelChange)="setValue(field, $event)">
                       @for (option of field.options; track option) { <option [value]="option">{{ option }}</option> }
                     </select>
                   }
@@ -168,6 +172,24 @@
             }
           }
         </div>
+        @if (productForm()) {
+          <fieldset>
+            <legend>تصاویر کالا · {{ photos().length }} از ۵</legend>
+            <p class="muted">اولین تصویر روی کارت کالا دیده می‌شود. JPEG یا PNG، هر عکس تا ۲ مگابایت و ۱۲ مگاپیکسل.</p>
+            <div class="product-photos">
+              @for (photo of photos(); track $index) {
+                <figure>
+                  <img [src]="photo" [alt]="'عکس کالا ' + ($index + 1)">
+                  @if ($first) { <strong>عکس اصلی</strong> }
+                  @else { <button type="button" (click)="changePhoto($index,false)">انتخاب اصلی</button> }
+                  <button type="button" (click)="changePhoto($index,true)">حذف عکس</button>
+                </figure>
+              }
+            </div>
+            <input type="file" aria-label="بارگذاری عکس" multiple accept="image/jpeg,image/png" #upload
+              [disabled]="photos().length >= 5 || reading() || busy()" (change)="addPhotos(upload)">
+          </fieldset>
+        }
         @if (section() === 'cms' && values['contentMarkdown']) {
           <details class="markdown-preview"><summary>پیش‌نمایش محتوا</summary>
             <app-markdown [text]="$any(values['contentMarkdown'])"/>
@@ -175,7 +197,7 @@
         }
         @if (formError()) { <div class="notice" role="alert">{{ formError() }}</div> }
         <div class="dialog-actions">
-          <button class="primary-btn" type="submit" [disabled]="busy() || preparing()">{{ busy() ? 'در حال ثبت…' : preparing() ? 'در حال دریافت…' : 'تأیید و ثبت' }}</button>
+          <button class="primary-btn" type="submit" [disabled]="busy() || preparing() || reading()">{{ busy() ? 'در حال ثبت…' : preparing() ? 'در حال دریافت…' : a.method === 'DELETE' ? 'تأیید حذف' : 'تأیید و ثبت' }}</button>
           <button class="quiet-btn" type="button" (click)="close()" [disabled]="busy()">انصراف</button>
         </div>
       </form>

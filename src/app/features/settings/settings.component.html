@@ -53,7 +53,7 @@
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>ماژول</th><th>کلید</th><th>نسخه قرارداد</th><th>وضعیت</th><th>تغییر وضعیت</th></tr>
+          <tr><th>ماژول</th><th>کلید</th><th>نسخه قرارداد</th><th>وضعیت</th><th class="ops">عملیات</th></tr>
         </thead>
         <tbody>
           @for (m of modules(); track m['key']) {
@@ -69,14 +69,14 @@
                   [label]="m['status'] === 'ACTIVE' ? (m['enabled'] ? 'فعال' : 'غیرفعال‌شده') : 'غیرفعال'"
                   [tone]="m['status'] === 'ACTIVE' ? (m['enabled'] ? 'success' : 'warning') : 'danger'"/>
               </td>
-              <td>
+              <td><app-grid-actions>
                 <button
                   type="button"
                   class="quiet-btn"
                   [disabled]="moduleBusyKey() === m['key'] || m['status'] !== 'ACTIVE'"
                   (click)="toggleModule(m)">
                   {{ moduleBusyKey() === m['key'] ? 'در حال اعمال…' : (m['enabled'] ? 'غیرفعال‌سازی' : 'فعال‌سازی') }}
-                </button>
+                </button></app-grid-actions>
               </td>
             </tr>
           } @empty {

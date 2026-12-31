@@ -1,3 +1,4 @@
+import { GridActionsComponent } from '../../shared/ui/grid-actions.component';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PlatformApi, Report, Row, errorMessage } from '../../core/api';
@@ -8,7 +9,7 @@ import { display, label } from '../../shared/formatting/labels';
 
 @Component({
   selector: 'app-reports',
-  imports: [FormsModule, IconComponent, JalaliDatePickerComponent],
+  imports: [GridActionsComponent, FormsModule, IconComponent, JalaliDatePickerComponent],
   templateUrl: './reports.component.html'
 })
 export class ReportsComponent {

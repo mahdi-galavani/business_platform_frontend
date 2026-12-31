@@ -1,3 +1,4 @@
+import { GridActionsComponent, OperationFeedback } from '../../shared/ui/grid-actions.component';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -11,10 +12,11 @@ import { ThemeStudioComponent } from './theme-studio.component';
 type SettingsTab = 'appearance' | 'branding' | 'modules';
 
 @Component({
-  imports: [FormsModule, RouterLink, IconComponent, StatusIndicatorComponent, ThemeStudioComponent],
+  imports: [GridActionsComponent, FormsModule, RouterLink, IconComponent, StatusIndicatorComponent, ThemeStudioComponent],
   templateUrl: './settings.component.html'
 })
 export class SettingsComponent {
+  private readonly feedback = inject(OperationFeedback);
   readonly tab = input<string>();
   private readonly api = inject(PlatformApi);
   private readonly theme = inject(ThemeService);
@@ -133,13 +135,13 @@ export class SettingsComponent {
         this.modules.update(list =>
           list.map(m => (m['key'] === key ? { ...m, enabled: nextEnabled } : m))
         );
-        this.modulesMessage.set(`وضعیت ماژول «${this.moduleLabel(key)}» به‌روزرسانی شد.`);
+        this.feedback.show(`وضعیت ماژول «${this.moduleLabel(key)}» به‌روزرسانی شد.`);
         this.moduleBusyKey.set('');
         // مجوزها و منوهای نشست جاری به ماژول‌های فعال وابسته‌اند؛ بلافاصله بازخوانی می‌کنیم.
         this.auth.loadCurrentUser(true).subscribe({error: () => { /* منوها در درخواست بعدی همگام می‌شوند */ }});
       },
       error: e => {
-        this.modulesError.set(errorMessage(e));
+        this.feedback.show(errorMessage(e), true);
         this.moduleBusyKey.set('');
       }
     });
@@ -181,11 +183,11 @@ export class SettingsComponent {
     }
     this.api.send('PUT', '/branding', body).subscribe({
       next: () => {
-        this.message.set('مشخصات ذخیره شد.');
+        this.feedback.show('مشخصات ذخیره شد.');
         this.load();
       },
       error: e => {
-        this.error.set(errorMessage(e));
+        this.feedback.show(errorMessage(e), true);
         this.busy.set(false);
       }
     });

@@ -78,25 +78,10 @@
             </td>
             <td class="tabular">{{ date(user.createdAt) }}</td>
             <td>
-              <div class="row-actions">
-                <button
-                  type="button"
-                  class="icon-btn"
-                  [attr.aria-label]="'ویرایش ' + user.username"
-                  title="ویرایش کاربر"
-                  (click)="openEdit(user)">
-                  <app-icon name="edit"/>
-                </button>
-                <button
-                  type="button"
-                  class="icon-btn is-danger"
-                  [attr.aria-label]="'حذف ' + user.username"
-                  [title]="isSelf(user) ? 'حذف حساب خودتان ممکن نیست' : 'حذف کاربر'"
-                  [disabled]="isSelf(user)"
-                  (click)="openDelete(user)">
-                  <app-icon name="trash"/>
-                </button>
-              </div>
+              <app-grid-actions>
+                <button type="button" (click)="openEdit(user)">ویرایش</button>
+                <button type="button" class="danger" [disabled]="isSelf(user)" (click)="openDelete(user)">حذف</button>
+              </app-grid-actions>
             </td>
           </tr>
         } @empty {

@@ -21,6 +21,7 @@ export class ShopProductModalComponent {
   readonly addToCart = output<{ product: FandoghProduct; variant: string; quantity: number }>();
   readonly selectRelated = output<FandoghProduct>();
 
+  readonly currentPhoto = signal('');
   readonly selectedVariant = signal('');
   readonly quantity = signal(1);
   readonly reviews = signal<ProductReview[]>([]);
@@ -35,6 +36,7 @@ export class ShopProductModalComponent {
   constructor() {
     effect(() => {
       const p = this.product();
+      this.currentPhoto.set(p.image ?? '');
       const s = this.slug();
       untracked(() => {
         this.selectedVariant.set(p.variants[0] ?? '');

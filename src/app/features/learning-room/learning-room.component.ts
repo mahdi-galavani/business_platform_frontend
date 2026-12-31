@@ -1,3 +1,4 @@
+import { GridActionsComponent, OperationFeedback } from '../../shared/ui/grid-actions.component';
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -8,10 +9,11 @@ import { SiteConfigService } from '../../domain/site.config';
 import { display } from '../../shared/formatting/labels';
 
 @Component({
-  imports: [FormsModule, RouterLink, IconComponent, MarkdownComponent],
+  imports: [GridActionsComponent, FormsModule, RouterLink, IconComponent, MarkdownComponent],
   templateUrl: './learning-room.component.html'
 })
 export class LearningRoomComponent {
+  private readonly feedback = inject(OperationFeedback);
   classId = input.required<string>();
   enrollmentId = input<string>();
   customer = input(false);
@@ -46,7 +48,7 @@ export class LearningRoomComponent {
     this.busy.set(true); this.error.set(''); this.data.set(null); this.report.set(null);
     this.api.get<Row>(path).subscribe({
       next: data => { if (request === this.request) { this.data.set(data); this.busy.set(false); } },
-      error: e => { if (request === this.request) { this.error.set(errorMessage(e)); this.busy.set(false); } }
+      error: e => { if (request === this.request) { this.feedback.show(errorMessage(e), true); this.busy.set(false); } }
     });
     if (enrollment) this.api.get<Row>(this.customer()
       ? '/portal/academy/classes/' + cls + '/enrollments/' + encodeURIComponent(enrollment) + '/report'
@@ -69,7 +71,7 @@ export class LearningRoomComponent {
   private send(path: string, body?: unknown) {
     this.busy.set(true); this.error.set('');
     this.api.send('POST', path, body).subscribe({
-      next: () => { this.message.set('عملیات ثبت شد.'); this.assignment.set(null); this.answer = ''; this.load(); },
+      next: () => { this.feedback.show('عملیات ثبت شد.'); this.assignment.set(null); this.answer = ''; this.load(); },
       error: e => { this.error.set(errorMessage(e)); this.busy.set(false); }
     });
   }

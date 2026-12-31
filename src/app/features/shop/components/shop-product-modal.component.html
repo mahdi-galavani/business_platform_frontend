@@ -11,7 +11,7 @@
 
     <div class="fd-detail-media">
       @if (product().image) {
-        <img [src]="product().image" [alt]="product().name" referrerpolicy="no-referrer">
+        <img [src]="currentPhoto() || product().image" [alt]="product().name" referrerpolicy="no-referrer">
       } @else {
         <div class="fd-media-fallback is-large" [attr.data-tone]="product().visualTone">
           <span class="fd-fallback-cat">{{ product().category }}</span>
@@ -21,6 +21,15 @@
     </div>
 
     <div class="fd-detail-content">
+      @if ((product().gallery?.length ?? 0) > 1) {
+        <div class="product-photos" aria-label="گالری محصول">
+          @for (photo of product().gallery; track $index) {
+            <button type="button" [attr.aria-pressed]="photo === currentPhoto()" (click)="currentPhoto.set(photo)">
+              <img [src]="photo" [alt]="product().name + '، تصویر ' + ($index + 1)">
+            </button>
+          }
+        </div>
+      }
       <div class="fd-meta-line">
         <span>{{ product().category }}</span>
         <span aria-hidden="true">·</span>

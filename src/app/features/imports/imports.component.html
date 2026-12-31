@@ -29,18 +29,18 @@
     <div class="panel-heading"><div><h2>جزئیات دسته</h2><p class="muted">{{ display(b['status']) }} · {{ display(b['rowCount']) }} ردیف · {{ display(b['errorCount']) }} خطا</p></div>
       @if (b['status'] === 'PREVIEW') { <button class="primary-btn" [disabled]="busy()" (click)="commit()">ثبت دسته</button> }
     </div>
-    <div class="table-wrap"><table><thead><tr><th>ردیف</th><th>مقدار اول</th><th>مقدار دوم</th><th>خطا</th><th>شناسه ثبت</th></tr></thead>
+    <div class="table-wrap"><table><thead><tr><th>ردیف</th><th>مقدار اول</th><th>مقدار دوم</th><th>خطا</th><th>شناسه ثبت</th><th class="ops">عملیات</th></tr></thead>
       <tbody>@for (r of rows(); track $index) {
         <tr><td>{{ display(r['rowNumber']) }}</td><td>{{ display(r['field1']) }}</td><td>{{ display(r['field2']) }}</td>
-          <td>{{ display(r['error']) }}</td><td class="id-cell">{{ display(r['createdId']) }}</td></tr>
+          <td>{{ display(r['error']) }}</td><td class="id-cell">{{ display(r['createdId']) }}</td><td><app-grid-actions [details]="r"/></td></tr>
       }</tbody></table></div>
   </section>
 }
 <section class="panel"><h2>تاریخچه ورود</h2>
-  <div class="table-wrap"><table><thead><tr><th>نوع</th><th>وضعیت</th><th>ردیف‌ها</th><th>زمان</th><th></th></tr></thead>
+  <div class="table-wrap"><table><thead><tr><th>نوع</th><th>وضعیت</th><th>ردیف‌ها</th><th>زمان</th><th class="ops">عملیات</th></tr></thead>
     <tbody>@for (b of batches(); track b['id']) {
       <tr><td>{{ display(b['type']) }}</td><td>{{ display(b['status']) }}</td><td>{{ display(b['rowCount']) }}</td>
-        <td>{{ display(b['createdAt']) }}</td><td><button class="quiet-btn" (click)="select(b)">جزئیات</button></td></tr>
+        <td>{{ display(b['createdAt']) }}</td><td><app-grid-actions><button type="button" (click)="select(b)">جزئیات دسته</button></app-grid-actions></td></tr>
     } @empty { <tr><td colspan="5" class="empty-state">دسته‌ای وجود ندارد.</td></tr> }</tbody>
   </table></div>
 </section>
