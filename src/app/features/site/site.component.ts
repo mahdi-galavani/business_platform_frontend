@@ -75,6 +75,8 @@ import { ToastService } from '../../shared/ui/toast.service';
               <div class="fd-hero-media">
                 <img
                   [src]="heroImage"
+                  width="1376"
+                  height="768"
                   alt="کروسان‌های لایه‌ای فرانسوی و آنترمه فندق روی میز سنگ تراورتن در نور صبح"
                   referrerPolicy="no-referrer"
                   (error)="onImgError($event)">
