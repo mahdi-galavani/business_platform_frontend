@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, input, signal, untracked } from '@
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PlatformApi } from '../../core/api';
+import { AuthSession } from '../../core/auth';
 import { ThemeService } from '../../core/theme.service';
 import { FandoghCourse } from '../../domain/models/commerce.models';
 import { STOREFRONT_REPOSITORY } from '../../domain/ports/repositories';
@@ -133,8 +134,8 @@ import { CourseDetailModalComponent } from '../courses/components/course-detail-
               پس از ثبت‌نام، تمامی ویدئوها، جزوه‌های درصدبندی و ارتباط مستقیم با مدرس در حساب کاربری در دسترس است.
             </p>
           </div>
-          <a class="fd-btn fd-btn-primary" routerLink="/workspace/academy">
-            ورود به آکادمی من
+          <a class="fd-btn fd-btn-primary" [routerLink]="academyCta().link" [queryParams]="academyCta().queryParams">
+            {{ academyCta().label }}
             <app-icon name="arrowLeft"/>
           </a>
         </section>
@@ -164,9 +165,23 @@ export class CoursesComponent {
   private readonly meta = inject(Meta);
   private readonly route = inject(ActivatedRoute);
   private readonly theme = inject(ThemeService);
+  private readonly auth = inject(AuthSession);
   readonly siteConfig = inject(SiteConfigService);
 
   readonly academyEnabled = computed(() => this.siteConfig.isModuleEnabled('academy'));
+  readonly academyCta = computed(() => {
+    if (this.auth.hasPermission('academy.read') || this.auth.hasPermission('academy.manage')) {
+      return { link: '/workspace/academy', queryParams: {}, label: 'ورود به آکادمی من' };
+    }
+    if (this.auth.authenticated()) {
+      return { link: '/account', queryParams: {}, label: 'حساب کاربری من' };
+    }
+    return {
+      link: '/login',
+      queryParams: { site: this.slug(), returnUrl: '/account' },
+      label: 'ورود به حساب'
+    };
+  });
   readonly siteName = signal('');
   readonly categories = signal<readonly string[]>([]);
   readonly courses = signal<FandoghCourse[]>([]);

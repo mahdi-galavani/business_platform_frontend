@@ -61,11 +61,21 @@ import { IconComponent } from './icon.component';
             }
           </button>
 
-          <a class="fd-account-link" routerLink="/account">
+          <a
+            class="fd-account-link"
+            [routerLink]="auth.authenticated() ? '/account' : '/login'"
+            [queryParams]="auth.authenticated() ? {} : { site: activeSlug() }"
+            [attr.title]="accountTitle()">
             <app-icon name="user"/>
-            <span>
-              {{ auth.authenticated() ? siteConfig.header().accountLabelAuth : siteConfig.header().accountLabelGuest }}
-            </span>
+            @if (auth.authenticated()) {
+              @if (username()) {
+                <span class="fd-account-user" dir="ltr">{{ username() }}</span>
+              } @else {
+                <span>{{ siteConfig.header().accountLabelAuth }}</span>
+              }
+            } @else {
+              <span>{{ siteConfig.header().accountLabelGuest }}</span>
+            }
           </a>
 
           <button
@@ -115,9 +125,26 @@ import { IconComponent } from './icon.component';
             }
           </nav>
           <div class="fd-mobile-menu-foot">
-            <a class="fd-btn fd-btn-primary fd-btn-block" routerLink="/account" (click)="mobileOpen.set(false)">
-              {{ auth.authenticated() ? siteConfig.header().accountLabelAuth : siteConfig.header().mobileAccountLabelGuest }}
+            <a
+              class="fd-btn fd-btn-primary fd-btn-block"
+              [routerLink]="auth.authenticated() ? '/account' : '/login'"
+              [queryParams]="auth.authenticated() ? {} : { site: activeSlug() }"
+              (click)="mobileOpen.set(false)">
+              @if (auth.authenticated() && username()) {
+                {{ siteConfig.header().accountLabelAuth }} · <span dir="ltr">{{ username() }}</span>
+              } @else {
+                {{ auth.authenticated() ? siteConfig.header().accountLabelAuth : siteConfig.header().mobileAccountLabelGuest }}
+              }
             </a>
+            @if (!auth.authenticated()) {
+              <a
+                class="fd-btn fd-btn-secondary fd-btn-block"
+                routerLink="/register"
+                [queryParams]="{ site: activeSlug() }"
+                (click)="mobileOpen.set(false)">
+                ثبت‌نام مشتری
+              </a>
+            }
             <button type="button" class="fd-btn fd-btn-secondary fd-btn-block" (click)="mobileOpen.set(false); cart.openDrawer()">
               سبد خرید ({{ cart.itemCount().toLocaleString('fa-IR') }})
             </button>
@@ -183,6 +210,12 @@ export class PortalHeaderComponent {
 
   readonly activeSlug = computed(() => this.slug() || this.siteConfig.brand().slug);
   readonly displayBrand = computed(() => this.brandName().trim() || this.siteConfig.brand().name);
+  readonly username = computed(() => this.auth.currentUser()?.username ?? '');
+  readonly accountTitle = computed(() => {
+    if (!this.auth.authenticated()) return this.siteConfig.header().accountLabelGuest;
+    const name = this.username();
+    return name ? `${this.siteConfig.header().accountLabelAuth} (${name})` : this.siteConfig.header().accountLabelAuth;
+  });
 
   /** Navigation entries filtered by the tenant's enabled modules (commerce / academy). */
   readonly navItems = computed(() =>

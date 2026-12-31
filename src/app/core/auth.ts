@@ -6,6 +6,16 @@ import {canSeeItem, itemFor} from '../layout/navigation';
 
 export type LoginResponse = { accessToken: string; tenantId: string };
 export type LoginRequest = { username: string; password: string; tenantId?: string };
+export type RegisterRequest = {
+    username: string;
+    password: string;
+    firstName: string;
+    lastName: string;
+    phoneNumber?: string;
+    address?: string;
+    nationalId?: string;
+    slug?: string;
+};
 export type CurrentUser = {
     userId: string;
     tenantId: string;
@@ -13,6 +23,29 @@ export type CurrentUser = {
     permissions: string[];
     modules: string[];
 };
+
+const CUSTOMER_SELF_PERMISSIONS = ['identity.profile.read', 'identity.profile.update'];
+
+/** Admin workspaces require at least one permission beyond self-service profile access. */
+export function landingRouteFor(user: CurrentUser | null | undefined): '/admin' | '/account' {
+    if (!user) return '/account';
+    const hasManagementPermission = user.permissions.some(permission => !CUSTOMER_SELF_PERMISSIONS.includes(permission));
+    return hasManagementPermission ? '/admin' : '/account';
+}
+
+export function isCustomerUser(user: CurrentUser | null | undefined): boolean {
+    return landingRouteFor(user) === '/account';
+}
+
+export function safeReturnTarget(raw: string | null | undefined, user: CurrentUser | null | undefined): string {
+    if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/login') || raw.startsWith('/register')) {
+        return landingRouteFor(user);
+    }
+    if (isCustomerUser(user) && /^\/(admin|workspace|users|access|settings|imports)(\/|$|\?)/.test(raw)) {
+        return '/account';
+    }
+    return raw;
+}
 
 @Injectable({providedIn: 'root'})
 export class AuthSession {
@@ -35,14 +68,23 @@ export class AuthSession {
 
     login(request: LoginRequest): Observable<LoginResponse> {
         return this.http.post<LoginResponse>('/api/v1/auth/login', request).pipe(
-            tap(response => {
-                this.tokenState.set(response.accessToken);
-                this.currentUserState.set(null);
-                this.meRequest = null;
-                try { sessionStorage.setItem('fandogh.accessToken', response.accessToken); } catch { /* storage may be disabled */ }
-                this.loadCurrentUser(true).subscribe({error: () => { /* gated menus simply stay hidden */ }});
-            })
+            tap(response => this.applySession(response))
         );
+    }
+
+    /** Public customer self-registration; the backend creates the account with the customer role and opens a session. */
+    register(request: RegisterRequest): Observable<LoginResponse> {
+        return this.http.post<LoginResponse>('/api/v1/auth/register', request).pipe(
+            tap(response => this.applySession(response))
+        );
+    }
+
+    private applySession(response: LoginResponse): void {
+        this.tokenState.set(response.accessToken);
+        this.currentUserState.set(null);
+        this.meRequest = null;
+        try { sessionStorage.setItem('fandogh.accessToken', response.accessToken); } catch { /* storage may be disabled */ }
+        this.loadCurrentUser(true).subscribe({error: () => { /* gated menus simply stay hidden */ }});
     }
 
     /** هویت، مجوزها و ماژول‌های نشست جاری؛ نتیجه تا زمان خروج یا درخواست اجباری کش می‌شود. */
@@ -135,10 +177,10 @@ function permissionCheck(check: (user: CurrentUser) => boolean): CanActivateFn {
         }
         const cached = auth.currentUser();
         if (cached && check(cached)) return true;
-        if (cached) return router.createUrlTree(['/admin']);
+        if (cached) return router.createUrlTree([landingRouteFor(cached)]);
         return auth.loadCurrentUser().pipe(
-            map(user => check(user) ? true : router.createUrlTree(['/admin'])),
-            catchError(() => of(router.createUrlTree(['/admin'])))
+            map(user => check(user) ? true : router.createUrlTree([landingRouteFor(user)])),
+            catchError(() => of(router.createUrlTree(['/account'])))
         );
     };
 }
@@ -163,19 +205,41 @@ export const requireSectionAccess: CanActivateFn = (route, state) => {
     const check = (user: CurrentUser) => canSeeItem(item, user.permissions, user.modules);
     const cached = auth.currentUser();
     if (cached && check(cached)) return true;
-    if (cached) return router.createUrlTree(['/admin']);
+    if (cached) return router.createUrlTree([landingRouteFor(cached)]);
     return auth.loadCurrentUser().pipe(
-        map(user => check(user) ? true : router.createUrlTree(['/admin'])),
-        catchError(() => of(router.createUrlTree(['/admin'])))
+        map(user => check(user) ? true : router.createUrlTree([landingRouteFor(user)])),
+        catchError(() => of(router.createUrlTree(['/account'])))
+    );
+};
+
+/** Admin workspace requires a management permission beyond self-service customer access. */
+export const requireManagementAccess: CanActivateFn = (_route, state) => {
+    const auth = inject(AuthSession);
+    const router = inject(Router);
+    if (!auth.authenticated()) {
+        return router.createUrlTree(['/login'], {queryParams: {returnUrl: state.url}});
+    }
+    const cached = auth.currentUser();
+    if (cached) return landingRouteFor(cached) === '/admin' ? true : router.createUrlTree(['/account']);
+    return auth.loadCurrentUser().pipe(
+        map(user => landingRouteFor(user) === '/admin' ? true : router.createUrlTree(['/account'])),
+        catchError(() => of(router.createUrlTree(['/account'])))
     );
 };
 
 export const redirectAuthenticated: CanActivateFn = (route) => {
     const auth = inject(AuthSession);
+    const router = inject(Router);
     if (!auth.authenticated()) return true;
     const rawTarget = route.queryParamMap.get('returnUrl') ?? '';
-    const safeTarget = rawTarget.startsWith('/') && !rawTarget.startsWith('//') && !rawTarget.startsWith('/login')
-        ? rawTarget
-        : '/admin';
-    return inject(Router).parseUrl(safeTarget);
+    if (rawTarget.startsWith('/') && !rawTarget.startsWith('//') && !rawTarget.startsWith('/login')
+        && !rawTarget.startsWith('/register')) {
+        return router.parseUrl(rawTarget);
+    }
+    const cached = auth.currentUser();
+    if (cached) return router.parseUrl(landingRouteFor(cached));
+    return auth.loadCurrentUser().pipe(
+        map(user => router.parseUrl(landingRouteFor(user))),
+        catchError(() => of(true))
+    );
 };

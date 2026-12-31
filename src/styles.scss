@@ -394,6 +394,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   transition: background-color 150ms ease;
 }
 .fd-account-link:hover { background: var(--color-primary-hover); }
+.fd-account-user {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .fd-mobile-toggle {
   display: none;
   width: 40px;
@@ -1773,11 +1779,36 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   justify-content: center;
   padding: clamp(28px, 5vw, 56px);
 }
+.login-split.is-wide {
+  grid-template-columns: minmax(0, 720px) minmax(0, 1fr);
+}
 .login-panel-inner {
   width: min(100%, 380px);
   display: flex;
   flex-direction: column;
 }
+.login-panel-inner.is-wide {
+  width: min(100%, 600px);
+}
+.register-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 18px;
+}
+.register-grid .full { grid-column: 1 / -1; }
+.login-input-wrap.is-rtl input { text-align: right; direction: rtl; }
+.login-switch {
+  margin: 18px 0 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+.login-switch a {
+  color: var(--color-accent);
+  font-weight: 600;
+  margin-inline-start: 4px;
+}
+.login-switch a:hover { text-decoration: underline; }
 .login-brand {
   display: inline-flex;
   align-items: center;
@@ -2655,7 +2686,35 @@ tbody tr:hover, .row-selected { background: var(--color-surface-muted); }
   border: 1px solid rgba(255, 255, 255, 0.35); border-radius: var(--radius-btn);
   padding: 10px 18px; font-size: 13px; color: var(--color-hero-text); white-space: nowrap;
 }
+.account-welcome-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.account-logout-btn {
+  border: 1px solid rgba(255, 255, 255, 0.35); border-radius: var(--radius-btn);
+  padding: 10px 18px; font-size: 13px; color: var(--color-hero-text); background: transparent;
+  cursor: pointer; white-space: nowrap;
+}
+.account-logout-btn:hover { background: rgba(255, 255, 255, 0.12); }
 .account-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.account-form { margin-top: 14px; }
+.account-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.account-form-grid label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--color-heading); }
+.account-form-grid input {
+  height: 42px; padding: 0 12px; border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-btn); background: var(--color-background);
+  color: var(--color-text-primary); font: inherit;
+}
+.account-form-grid input:focus {
+  outline: none; border-color: var(--color-primary); background: var(--color-surface);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+.account-form-grid .full-field { grid-column: 1 / -1; }
+.account-form-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.account-courses { margin-top: 12px; display: grid; gap: 8px; }
+.account-course {
+  display: grid; grid-template-columns: 36px 1fr auto auto; align-items: center; gap: 12px;
+  padding: 12px 0; border-top: 1px solid var(--color-border); font-size: 13px; color: inherit;
+}
+.account-course-link { color: var(--color-accent); font-weight: 600; white-space: nowrap; }
+.account-order { color: inherit; text-decoration: none; }
 .account-panel { margin: 0; min-height: 200px; }
 .account-learning { grid-column: 1 / -1; }
 .account-profile { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
@@ -2883,9 +2942,11 @@ tbody tr:hover, .row-selected { background: var(--color-surface-muted); }
   .fd-journal-grid, .fd-footer-grid { grid-template-columns: 1fr; }
   .fd-catalog-head, .fd-student-band { flex-direction: column; align-items: flex-start; }
   .fd-related-grid { grid-template-columns: 1fr; }
-  .account-grid, .shortcut-grid, .report-grid, .form-grid { grid-template-columns: 1fr; }
+  .account-grid, .shortcut-grid, .report-grid, .form-grid, .account-form-grid { grid-template-columns: 1fr; }
   .account-welcome { flex-direction: column; align-items: flex-start; padding: 24px; }
-  .account-learning, .full-field { grid-column: auto; }
+  .account-learning, .full-field, .account-form-grid .full-field { grid-column: auto; }
+  .register-grid { grid-template-columns: 1fr; }
+  .register-grid .full { grid-column: auto; }
   .sidebar {
     position: fixed; inset-block: 0; inset-inline-start: 0;
     transform: translateX(100%); transition: transform 200ms var(--ease-out); z-index: 50;

@@ -29,7 +29,11 @@ export class AppComponent {
   readonly cleanPath = computed(() => this.url().split('?')[0].split('#')[0]);
   readonly isPublicRoute = computed(() => {
     const p = this.cleanPath();
-    return p === '/' || p.startsWith('/site/');
+    return p === '/'
+      || p.startsWith('/site/')
+      || p.startsWith('/account')
+      || p.startsWith('/register')
+      || p.startsWith('/customer-learning/');
   });
   readonly isLoginRoute = computed(() => this.cleanPath().startsWith('/login'));
 

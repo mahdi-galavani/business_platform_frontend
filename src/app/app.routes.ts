@@ -3,15 +3,17 @@ import {
   redirectAuthenticated,
   requireAnyPermission,
   requireAuth,
+  requireManagementAccess,
   requirePermission,
   requireSectionAccess
 } from './core/auth';
 
 export const routes: Routes = [
   { path: 'login', canActivate: [redirectAuthenticated], loadComponent: () => import('./features/auth/login.component').then(m => m.LoginComponent) },
+  { path: 'register', canActivate: [redirectAuthenticated], loadComponent: () => import('./features/auth/register.component').then(m => m.RegisterComponent) },
   { path: 'account', canActivate: [requireAuth], loadComponent: () => import('./features/account/account.component').then(m => m.AccountComponent) },
   { path: '', pathMatch: 'full', data: { slug: 'fandoq' }, loadComponent: () => import('./features/site/site.component').then(m => m.SiteComponent) },
-  { path: 'admin', canActivate: [requireAuth], loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent) },
+  { path: 'admin', canActivate: [requireManagementAccess], loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent) },
   { path: 'workspace/:section', canActivate: [requireSectionAccess], loadComponent: () => import('./features/workspace/workspace.component').then(m => m.WorkspaceComponent) },
   {
     path: 'imports',

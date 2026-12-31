@@ -52,7 +52,8 @@ export const PERMISSION_LABELS: Record<string, string> = {
 };
 
 export const ROLE_LABELS: Record<string, string> = {
-  tenant_admin: 'مدیر سازمان'
+  tenant_admin: 'مدیر سازمان',
+  customer: 'مشتری'
 };
 
 export function moduleLabel(key: unknown): string {

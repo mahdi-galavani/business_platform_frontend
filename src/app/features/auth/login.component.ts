@@ -1,7 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthSession } from '../../core/auth';
+import { switchMap } from 'rxjs';
+import { AuthSession, landingRouteFor, safeReturnTarget } from '../../core/auth';
 import { errorMessage } from '../../core/api';
 import { HERO_IMAGE } from '../../core/fandogh-catalog';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -86,6 +87,11 @@ import { IconComponent } from '../../shared/ui/icon.component';
               </button>
             </form>
 
+            <p class="login-switch">
+              حساب کاربری ندارید؟
+              <a routerLink="/register" [queryParams]="registerQueryParams()">ثبت‌نام مشتری</a>
+            </p>
+
             <footer class="login-foot">
               <a class="login-back-link" routerLink="/">
                 <app-icon name="arrowRight"/>
@@ -125,6 +131,15 @@ export class LoginComponent {
   readonly busy = signal(false);
   readonly error = signal('');
 
+  registerQueryParams(): Record<string, string> {
+    const params: Record<string, string> = {};
+    const site = this.route.snapshot.queryParamMap.get('site');
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    if (site) params['site'] = site;
+    if (returnUrl) params['returnUrl'] = returnUrl;
+    return params;
+  }
+
   submit(): void {
     if (this.busy() || !this.username.trim() || !this.password) return;
     this.busy.set(true);
@@ -134,11 +149,12 @@ export class LoginComponent {
         username: this.username.trim(),
         password: this.password
       })
+      .pipe(switchMap(() => this.auth.loadCurrentUser()))
       .subscribe({
-        next: () => {
-          const target = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/admin';
-          const safe = target.startsWith('/') && !target.startsWith('//') && !target.startsWith('/login') ? target : '/admin';
-          void this.router.navigateByUrl(safe);
+        next: user => {
+          this.busy.set(false);
+          const target = safeReturnTarget(this.route.snapshot.queryParamMap.get('returnUrl'), user);
+          void this.router.navigateByUrl(target || landingRouteFor(user));
         },
         error: error => {
           this.error.set(errorMessage(error));
