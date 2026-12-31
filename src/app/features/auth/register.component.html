@@ -1,0 +1,210 @@
+<main class="login-page" dir="rtl">
+  <div class="login-split is-wide">
+    <section class="login-panel is-wide" aria-labelledby="register-heading">
+      <div class="login-panel-inner is-wide">
+        <a class="login-brand" routerLink="/" [attr.aria-label]="'بازگشت به صفحه اصلی ' + siteConfig.brand().name">
+          <span class="login-mark" aria-hidden="true">{{ siteConfig.brand().shortMark }}</span>
+          <span>
+            <strong>{{ siteConfig.brand().name }}</strong>
+            <small>{{ siteConfig.brand().tagline }}</small>
+          </span>
+        </a>
+
+        <div class="login-head">
+          <span class="login-kicker">عضویت مشتری</span>
+          <h1 id="register-heading">ساخت حساب کاربری</h1>
+          <p class="login-intro">
+            با ثبت‌نام می‌توانید سفارش‌های خود را پیگیری کنید، در دوره‌ها شرکت کنید و اطلاعات حسابتان را مدیریت کنید.
+          </p>
+        </div>
+
+        <form class="login-form" (ngSubmit)="submit()" #form="ngForm" novalidate>
+          <div class="register-grid">
+            <div class="login-field">
+              <label for="register-first-name">نام</label>
+              <div class="login-input-wrap is-rtl">
+                <span class="login-input-icon" aria-hidden="true">
+                  <app-icon name="user"/>
+                </span>
+                <input
+                  id="register-first-name"
+                  name="firstName"
+                  [(ngModel)]="firstName"
+                  required
+                  maxlength="100"
+                  autocomplete="given-name"
+                  placeholder="نام شما">
+              </div>
+            </div>
+
+            <div class="login-field">
+              <label for="register-last-name">نام خانوادگی</label>
+              <div class="login-input-wrap is-rtl">
+                <span class="login-input-icon" aria-hidden="true">
+                  <app-icon name="user"/>
+                </span>
+                <input
+                  id="register-last-name"
+                  name="lastName"
+                  [(ngModel)]="lastName"
+                  required
+                  maxlength="100"
+                  autocomplete="family-name"
+                  placeholder="نام خانوادگی شما">
+              </div>
+            </div>
+
+            <div class="login-field full">
+              <label for="register-username">نام کاربری</label>
+              <div class="login-input-wrap" dir="ltr">
+                <span class="login-input-icon" aria-hidden="true">
+                  <app-icon name="user"/>
+                </span>
+                <input
+                  id="register-username"
+                  name="username"
+                  [(ngModel)]="username"
+                  required
+                  maxlength="200"
+                  autocomplete="username"
+                  placeholder="username">
+              </div>
+            </div>
+
+            <div class="login-field">
+              <label for="register-national-id">کد ملی (اختیاری)</label>
+              <div class="login-input-wrap" dir="ltr">
+                <span class="login-input-icon" aria-hidden="true">
+                  <app-icon name="shield"/>
+                </span>
+                <input
+                  id="register-national-id"
+                  name="nationalId"
+                  [(ngModel)]="nationalId"
+                  maxlength="10"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  placeholder="۱۰ رقم">
+              </div>
+            </div>
+
+            <div class="login-field">
+              <label for="register-phone">شماره تماس (اختیاری)</label>
+              <div class="login-input-wrap" dir="ltr">
+                <span class="login-input-icon" aria-hidden="true">
+                  <app-icon name="phone"/>
+                </span>
+                <input
+                  id="register-phone"
+                  name="phoneNumber"
+                  [(ngModel)]="phoneNumber"
+                  maxlength="32"
+                  autocomplete="tel"
+                  placeholder="09xxxxxxxxx">
+              </div>
+            </div>
+
+            <div class="login-field full">
+              <label for="register-address">نشانی (اختیاری)</label>
+              <div class="login-input-wrap is-rtl">
+                <span class="login-input-icon" aria-hidden="true">
+                  <app-icon name="mapPin"/>
+                </span>
+                <input
+                  id="register-address"
+                  name="address"
+                  [(ngModel)]="address"
+                  maxlength="500"
+                  autocomplete="street-address"
+                  placeholder="استان، شهر، نشانی">
+              </div>
+            </div>
+
+            <div class="login-field">
+              <label for="register-password">گذرواژه</label>
+              <div class="login-input-wrap is-password" dir="ltr">
+                <span class="login-input-icon" aria-hidden="true">
+                  <app-icon name="lock"/>
+                </span>
+                <input
+                  id="register-password"
+                  name="password"
+                  [(ngModel)]="password"
+                  required
+                  minlength="12"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  autocomplete="new-password"
+                  placeholder="حداقل ۱۲ نویسه">
+                <button
+                  type="button"
+                  class="login-eye-btn"
+                  [attr.aria-label]="showPassword() ? 'مخفی کردن گذرواژه' : 'نمایش گذرواژه'"
+                  [attr.aria-pressed]="showPassword()"
+                  (click)="showPassword.set(!showPassword())">
+                  <app-icon [name]="showPassword() ? 'eyeOff' : 'eye'"/>
+                </button>
+              </div>
+            </div>
+
+            <div class="login-field">
+              <label for="register-confirm-password">تکرار گذرواژه</label>
+              <div class="login-input-wrap is-password" dir="ltr">
+                <span class="login-input-icon" aria-hidden="true">
+                  <app-icon name="lock"/>
+                </span>
+                <input
+                  id="register-confirm-password"
+                  name="confirmPassword"
+                  [(ngModel)]="confirmPassword"
+                  required
+                  [type]="showPassword() ? 'text' : 'password'"
+                  autocomplete="new-password"
+                  placeholder="••••••••">
+              </div>
+            </div>
+          </div>
+
+          @if (error()) {
+            <p class="login-error" role="alert">{{ error() }}</p>
+          }
+
+          <button class="login-submit" type="submit" [disabled]="form.invalid || busy()">
+            @if (busy()) {
+              <span>در حال ایجاد حساب…</span>
+            } @else {
+              <span>ثبت‌نام و ورود</span>
+              <app-icon name="arrowLeft"/>
+            }
+          </button>
+        </form>
+
+        <p class="login-switch">
+          قبلاً ثبت‌نام کرده‌اید؟
+          <a routerLink="/login" [queryParams]="loginQueryParams()">ورود به حساب</a>
+        </p>
+
+        <footer class="login-foot">
+          <a class="login-back-link" routerLink="/">
+            <app-icon name="arrowRight"/>
+            <span>بازگشت به وب‌سایت</span>
+          </a>
+          <nav class="login-quick-links" aria-label="دسترسی سریع">
+            <a routerLink="/site/fandoq/courses">آکادمی</a>
+            <span aria-hidden="true">·</span>
+            <a routerLink="/site/fandoq/shop">فروشگاه</a>
+          </nav>
+        </footer>
+      </div>
+    </section>
+
+    <aside class="login-visual" aria-hidden="true">
+      <img [src]="heroImage" alt="" referrerpolicy="no-referrer">
+      <div class="login-visual-scrim"></div>
+      <div class="login-visual-copy">
+        <span class="login-visual-label">عضویت در {{ siteConfig.brand().name }}</span>
+        <h2>از سفارش‌های روزانه تا مسیر یادگیری، همه در یک حساب.</h2>
+        <p>با ساخت حساب مشتری، سفارش‌ها، دوره‌ها و کارنامه آموزشی خود را در یک نگاه دنبال کنید.</p>
+      </div>
+    </aside>
+  </div>
+</main>

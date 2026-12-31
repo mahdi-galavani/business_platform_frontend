@@ -3,7 +3,7 @@ import { marked } from 'marked';
 
 @Component({
   selector: 'app-markdown',
-  template: '<div class="markdown-body" [innerHTML]="html()"></div>'
+  templateUrl: './markdown.component.html'
 })
 export class MarkdownComponent {
   text = input('');

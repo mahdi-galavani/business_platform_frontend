@@ -1,0 +1,280 @@
+<div class="ts-layout">
+  <div class="ts-controls">
+    <!-- Active theme banner -->
+    <section class="panel ts-status-bar">
+      <div class="ts-status-info">
+        <span class="eyebrow">تم فعال منتشرشده</span>
+        <div class="ts-active-name">
+          <strong>{{ activePreset().name }}</strong>
+          <span class="fd-sep">·</span>
+          <span class="muted">{{ theme.published().mode === 'dark' ? 'حالت تیره' : 'حالت روشن' }}</span>
+          @if (theme.hasUnpublishedChanges()) {
+            <span class="fd-sep">·</span>
+            <span class="ts-draft-note">تغییرات پیش‌نویس ذخیره نشده</span>
+          }
+        </div>
+      </div>
+      <div class="ts-status-actions">
+        <button
+          type="button"
+          class="quiet-btn"
+          [class.is-on]="theme.livePreviewEnabled()"
+          (click)="toggleLivePreview()">
+          <app-icon name="eye"/>
+          {{ theme.livePreviewEnabled() ? 'پایان پیش‌نمایش زنده' : 'پیش‌نمایش زنده روی کل سایت' }}
+        </button>
+      </div>
+    </section>
+
+    <!-- Presets -->
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>تم‌های آماده</h2>
+          <p class="muted">یک هویت بصری منسجم را انتخاب کنید و سپس جزئیات آن را سفارشی نمایید.</p>
+        </div>
+        <div class="ts-mode-toggle" role="group" aria-label="حالت روشنایی تم">
+          <button
+            type="button"
+            [class.selected]="theme.draft().mode === 'light'"
+            (click)="setMode('light')">
+            <app-icon name="sun"/> روشن
+          </button>
+          <button
+            type="button"
+            [class.selected]="theme.draft().mode === 'dark'"
+            (click)="setMode('dark')">
+            <app-icon name="moon"/> تیره
+          </button>
+        </div>
+      </div>
+
+      <div class="ts-preset-grid">
+        @for (preset of theme.presets; track preset.id) {
+          <button
+            type="button"
+            class="ts-preset-card"
+            [class.is-selected]="theme.draft().presetId === preset.id"
+            (click)="selectPreset(preset.id)">
+            <div class="ts-swatches" aria-hidden="true">
+              @for (color of preset.swatches; track color) {
+                <span [style.background]="color"></span>
+              }
+            </div>
+            <div class="ts-preset-meta">
+              <strong>{{ preset.name }}</strong>
+              <small>{{ preset.mood }}</small>
+            </div>
+            <p>{{ preset.description }}</p>
+          </button>
+        }
+      </div>
+    </section>
+
+    <!-- Color tokens -->
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>سفارشی‌سازی رنگ‌ها</h2>
+          <p class="muted">تمامی بخش‌های سایت و داشبورد از همین توکن‌های مرکزی تغذیه می‌شوند.</p>
+        </div>
+      </div>
+      <div class="ts-token-grid">
+        @for (item of tokenFields; track item.key) {
+          <label class="ts-color-field">
+            <span class="ts-color-text">
+              <strong>{{ item.label }}</strong>
+              <small>{{ item.hint }}</small>
+            </span>
+            <div class="ts-color-input-wrap">
+              <input
+                type="color"
+                [value]="theme.draft().tokens[item.key]"
+                (input)="setToken(item.key, $any($event.target).value)"
+                [attr.aria-label]="item.label">
+              <input
+                type="text"
+                dir="ltr"
+                class="ts-hex-input tabular"
+                [value]="theme.draft().tokens[item.key]"
+                (change)="setTokenHex(item.key, $any($event.target).value)">
+            </div>
+          </label>
+        }
+      </div>
+    </section>
+
+    <!-- Typography & Component Appearance -->
+    <section class="panel">
+      <h2>تایپوگرافی و رفتار اجزا</h2>
+      <div class="ts-appearance-grid">
+        <div class="ts-group">
+          <span class="ts-group-label">فونت اصلی</span>
+          <div class="ts-option-list">
+            @for (font of theme.fonts; track font.id) {
+              <button
+                type="button"
+                class="ts-option-row"
+                [class.selected]="theme.draft().font === font.id"
+                (click)="setFont(font.id)">
+                <strong>{{ font.label }}</strong>
+                <span [style.fontFamily]="font.family">{{ font.sample }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="ts-group">
+          <span class="ts-group-label">سبک دکمه‌ها</span>
+          <div class="ts-seg-row">
+            <button type="button" [class.selected]="theme.draft().buttonStyle === 'solid'" (click)="setButtonStyle('solid')">پر (Solid)</button>
+            <button type="button" [class.selected]="theme.draft().buttonStyle === 'soft'" (click)="setButtonStyle('soft')">ملایم (Soft)</button>
+            <button type="button" [class.selected]="theme.draft().buttonStyle === 'outline'" (click)="setButtonStyle('outline')">خطی (Outline)</button>
+          </div>
+
+          <span class="ts-group-label ts-spacer">گردی گوشه‌ها (Border Radius)</span>
+          <div class="ts-seg-row">
+            <button type="button" [class.selected]="theme.draft().radiusScale === 'sharp'" (click)="setRadius('sharp')">تیز و معماری</button>
+            <button type="button" [class.selected]="theme.draft().radiusScale === 'balanced'" (click)="setRadius('balanced')">متعادل</button>
+            <button type="button" [class.selected]="theme.draft().radiusScale === 'soft'" (click)="setRadius('soft')">نرم و گرد</button>
+          </div>
+
+          <span class="ts-group-label ts-spacer">شدت سایه</span>
+          <div class="ts-seg-row">
+            <button type="button" [class.selected]="theme.draft().shadowScale === 'flat'" (click)="setShadow('flat')">تخت</button>
+            <button type="button" [class.selected]="theme.draft().shadowScale === 'subtle'" (click)="setShadow('subtle')">ظریف</button>
+            <button type="button" [class.selected]="theme.draft().shadowScale === 'elevated'" (click)="setShadow('elevated')">عمق‌دار</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Publish controls -->
+    <section class="panel ts-publish-bar">
+      <div>
+        <strong>انتشار و مدیریت نسخه</strong>
+        <p class="muted">تغییرات پیش از فشردن دکمه انتشار روی نسخه عمومی ثبت نمی‌شوند.</p>
+      </div>
+      <div class="button-row">
+        <button type="button" class="quiet-btn" (click)="resetDefault()">
+          <app-icon name="rotate"/> بازگردانی به پیش‌فرض
+        </button>
+        <button type="button" class="quiet-btn" [disabled]="!theme.hasUnpublishedChanges()" (click)="discard()">
+          لغو تغییرات
+        </button>
+        <button type="button" class="quiet-btn" (click)="saveDraft()">
+          ذخیره پیش‌نویس
+        </button>
+        <button type="button" class="primary-btn" [disabled]="publishing()" (click)="publish()">
+          <app-icon name="check"/> {{ publishing() ? 'در حال انتشار…' : 'انتشار تم انتخاب‌شده' }}
+        </button>
+      </div>
+    </section>
+
+    <!-- User-specific dashboard preference -->
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>ترجیح شخصی داشبورد</h2>
+          <p class="muted">این تنظیم فقط ظاهر میزکار خود شما را تغییر می‌دهد و تأثیری بر تم عمومی سایت ندارد.</p>
+        </div>
+      </div>
+      <div class="ts-user-prefs">
+        <div class="ts-seg-row">
+          <button
+            type="button"
+            [class.selected]="theme.userPrefs().mode === 'inherit'"
+            (click)="setUserPrefMode('inherit')">همگام با تم سایت</button>
+          <button
+            type="button"
+            [class.selected]="theme.userPrefs().mode === 'light'"
+            (click)="setUserPrefMode('light')">داشبورد روشن</button>
+          <button
+            type="button"
+            [class.selected]="theme.userPrefs().mode === 'dark'"
+            (click)="setUserPrefMode('dark')">داشبورد تیره</button>
+        </div>
+        <label class="ts-check">
+          <input
+            type="checkbox"
+            [checked]="theme.userPrefs().compactDensity"
+            (change)="toggleCompact()">
+          حالت فشرده جدول‌ها و فهرست‌های داشبورد
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <!-- Sticky Live Preview & Side-by-Side Comparison -->
+  <aside class="ts-preview-col">
+    <div class="panel ts-preview-panel">
+      <div class="ts-preview-head">
+        <div>
+          <span class="eyebrow">پیش‌نمایش زنده</span>
+          <h3>ظاهر وب‌سایت و فروشگاه</h3>
+        </div>
+        <button type="button" class="quiet-btn" (click)="compareMode.set(!compareMode())">
+          {{ compareMode() ? 'نمای تکی' : 'مقایسه' }}
+        </button>
+      </div>
+
+      <div class="ts-preview-canvas-wrap" [class.is-comparing]="compareMode()">
+        @if (compareMode()) {
+          <div class="ts-mini-site" [style]="publishedVars()" [attr.data-button-style]="theme.published().buttonStyle">
+            <span class="ts-mini-caption">نسخه منتشرشده فعلی</span>
+            <div class="ts-mini-nav">
+              <strong>{{ siteConfig.brand().name }}</strong>
+              <span>آکادمی · فروشگاه</span>
+            </div>
+            <div class="ts-mini-hero">
+              <h4>هنر پخت معاصر</h4>
+              <p>مواد اولیه منتخب و آموزش تخصصی.</p>
+              <button type="button" class="ts-mini-btn">مشاهده دوره‌ها</button>
+            </div>
+            <div class="ts-mini-card">
+              <div class="ts-mini-thumb"></div>
+              <div>
+                <strong>شکلات کوورتور ۷۰٪</strong>
+                <span class="tabular">۹۴۰٬۰۰۰ تومان</span>
+              </div>
+            </div>
+          </div>
+        }
+
+        <div class="ts-mini-site" [style]="draftVars()" [attr.data-button-style]="theme.draft().buttonStyle">
+          @if (compareMode()) {
+            <span class="ts-mini-caption is-draft">پیش‌نویس انتخاب‌شده</span>
+          }
+          <div class="ts-mini-nav">
+            <strong>{{ siteConfig.brand().name }}</strong>
+            <span>آکادمی · فروشگاه</span>
+          </div>
+          <div class="ts-mini-hero">
+            <h4>هنر پخت و شیرینی‌پزی</h4>
+            <p>آموزش عمیق و انتخاب ابزارهای ماندگار.</p>
+            <div class="ts-mini-actions">
+              <button type="button" class="ts-mini-btn">شروع یادگیری</button>
+              <button type="button" class="ts-mini-btn-ghost">فروشگاه</button>
+            </div>
+          </div>
+          <div class="ts-mini-card">
+            <div class="ts-mini-thumb"></div>
+            <div>
+              <small>مواد اولیه</small>
+              <strong>شکلات کوورتور ۷۰٪</strong>
+              <span class="tabular">۹۴۰٬۰۰۰ تومان</span>
+            </div>
+          </div>
+          <div class="ts-mini-card ts-mini-course">
+            <small>آکادمی · ترکیبی</small>
+            <strong>شیرینی‌پزی مدرن فرانسوی</strong>
+            <span class="tabular">۲۴ ساعت · الهام فرهادی</span>
+          </div>
+          <div class="ts-mini-input-row">
+            <input type="text" readonly value="جست‌وجوی محصولات…" aria-label="پیش‌نمایش فیلد ورودی">
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>

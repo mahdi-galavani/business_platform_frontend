@@ -85,6 +85,7 @@
   --sidebar-w-collapsed: 76px;
   --topbar-h: 64px;
   --portal-header-h: 74px;
+  --bottom-nav-h: 64px;
   --control-h-sm: 34px;
   --control-h-md: 40px;
   --control-h-lg: 44px;
@@ -3029,6 +3030,7 @@ tbody tr:hover, .row-selected { background: var(--color-surface-muted); }
 
 @media (max-width: 1024px) {
   .fd-toolbar { flex-direction: column; align-items: stretch; gap: 12px; }
+  .fd-category-tabs { width: 100%; flex-wrap: wrap; overflow-x: visible; gap: 6px; }
   .fd-toolbar-controls { width: 100%; flex-wrap: wrap; }
   .fd-search-field { flex: 1 1 220px; width: auto; }
   .fd-hero-grid, .fd-academy-split, .fd-story-grid, .fd-contact-grid { grid-template-columns: 1fr; }
@@ -4424,6 +4426,548 @@ tbody tr:hover, .row-selected { background: var(--color-surface-muted); }
   width: min(1100px, calc(100% - 32px));
   margin-inline: auto;
   padding-block: clamp(20px, 3vw, 36px);
+}
+
+/* --------------------------------------------------------------------------
+ * Native Mobile App Experience (Bottom Nav, Safe Areas, Bottom Sheets, Grids)
+ * -------------------------------------------------------------------------- */
+.fd-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --portal-header-h: 60px;
+    --topbar-h: 56px;
+  }
+
+  /* Safe-area support for notched iOS/Android devices */
+  .fd-header {
+    padding-top: env(safe-area-inset-top);
+  }
+  .fd-page {
+    padding-top: calc(var(--portal-header-h) + env(safe-area-inset-top));
+    padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+  }
+
+  /* Prevent iOS Safari auto-zoom on form input focus */
+  input[type="text"],
+  input[type="search"],
+  input[type="password"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="number"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Keep header ultra-clean; Cart & Account live in bottom tab bar */
+  .fd-header-inner .fd-cart-trigger {
+    display: none;
+  }
+  .fd-header-inner .fd-wordmark {
+    font-size: 18px;
+  }
+  .fd-header-inner .fd-wordmark-dot {
+    width: 30px;
+    height: 30px;
+    font-size: 14px;
+  }
+  .fd-header-inner .fd-icon-action,
+  .fd-header-inner .fd-mobile-toggle {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Fixed Mobile App Bottom Tab Navigation */
+  .fd-bottom-nav {
+    position: fixed;
+    bottom: 0;
+    inset-inline: 0;
+    z-index: calc(var(--z-sticky) + 2);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-inline: 4px;
+    background: color-mix(in srgb, var(--color-surface) 95%, transparent);
+    border-top: 1px solid var(--color-border);
+    box-shadow: 0 -6px 24px rgba(16, 17, 15, 0.06);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .fd-bnav-item {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 6px 4px;
+    color: var(--color-text-muted);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    position: relative;
+    transition: color 140ms ease, transform 120ms ease;
+  }
+  .fd-bnav-item:active {
+    transform: scale(0.94);
+  }
+  .fd-bnav-item app-icon {
+    font-size: 20px;
+  }
+  .fd-bnav-item.is-active {
+    color: var(--color-primary);
+    font-weight: 700;
+  }
+  .fd-bnav-item.is-active::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    inset-inline: 28%;
+    height: 2.5px;
+    border-radius: 0 0 3px 3px;
+    background: var(--color-accent);
+  }
+  .fd-bnav-icon-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+  .fd-bnav-badge {
+    position: absolute;
+    top: -6px;
+    inset-inline-end: -10px;
+    min-width: 17px;
+    height: 17px;
+    padding-inline: 4px;
+    border-radius: 999px;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: 10px;
+    font-weight: 700;
+    display: inline-grid;
+    place-items: center;
+    border: 1.5px solid var(--color-surface);
+  }
+
+  /* Position toasts cleanly above bottom nav bar */
+  .toast-stack {
+    bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 12px);
+    inset-inline: 14px;
+    max-width: none;
+  }
+
+  /* Hero rhythm tuned for mobile app first fold */
+  .fd-hero {
+    padding-block: 22px 32px;
+  }
+  .fd-hero-grid {
+    gap: 22px;
+  }
+  .fd-hero-copy h1 {
+    font-size: clamp(26px, 7.2vw, 34px);
+    max-width: none;
+    line-height: 1.35;
+  }
+  .fd-hero-lead {
+    margin-top: 12px;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .fd-hero-actions {
+    margin-top: 20px;
+    gap: 10px;
+  }
+  .fd-hero-actions .fd-btn {
+    flex: 1 1 150px;
+    min-height: 46px;
+  }
+  .fd-hero-facts {
+    margin-top: 20px;
+    padding-top: 14px;
+    font-size: 12px;
+    gap: 6px 8px;
+  }
+
+  /* Tighter mobile section rhythm */
+  .fd-section {
+    padding-block: 38px;
+  }
+  .fd-section-head {
+    margin-bottom: 20px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  /* Clean full-visibility wrapped categories/filters on mobile (zero clipped labels) */
+  .fd-category-tabs,
+  .fd-filter-inline {
+    flex-wrap: wrap !important;
+    overflow-x: visible;
+    gap: 8px;
+    width: 100%;
+    padding-bottom: 0;
+  }
+  .fd-category-tabs button,
+  .fd-filter-inline button {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+  .fd-category-tabs button.is-active,
+  .fd-filter-inline button.is-active {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  /* Shop header stats wrap cleanly on narrow phones */
+  .fd-catalog-meta-stats {
+    white-space: normal;
+    line-height: 1.6;
+  }
+
+  /* Shop toolbar controls: full-width search row + balanced sort/filter row */
+  .fd-toolbar-controls {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .fd-toolbar-controls .fd-search-field {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+  .fd-toolbar-controls .fd-select-field {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .fd-toolbar-controls .fd-select-field select {
+    width: 100%;
+  }
+  .fd-toolbar-controls .fd-filter-toggle {
+    flex: 0 0 auto;
+    min-height: 42px;
+  }
+  .fd-side-cat {
+    min-height: 44px;
+    text-align: start;
+    white-space: normal;
+  }
+
+  /* Swipeable horizontal order/dashboard tabs */
+  .ord-filter-bar,
+  .tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-bottom: 6px;
+    max-width: 100%;
+  }
+  .ord-filter-bar::-webkit-scrollbar,
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .ord-filter-bar button,
+  .tabs button {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  /* Compact horizontal mobile checkout stepper */
+  .ck-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px;
+  }
+  .ck-step {
+    flex-direction: column;
+    text-align: center;
+    padding: 10px 6px;
+    gap: 4px;
+  }
+  .ck-step-copy small {
+    display: none;
+  }
+  .ck-step-copy strong {
+    font-size: 11px;
+  }
+
+  /* Compact 2-column KPI grid on mobile dashboard */
+  .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
+  .ui-stat-card {
+    padding: 14px 14px;
+    gap: 6px;
+  }
+  .ui-stat-value {
+    font-size: 1.35rem;
+  }
+
+  /* Touch-friendly dashboard topbar & content spacing */
+  .topbar {
+    min-height: var(--topbar-h);
+    padding-inline: 12px;
+    padding-top: env(safe-area-inset-top);
+  }
+  .top-title strong {
+    font-size: 14px;
+    max-width: 40vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .top-actions {
+    gap: 6px;
+  }
+  .top-actions .logout-button span {
+    display: none;
+  }
+  .top-actions .logout-button {
+    padding-inline: 10px;
+    min-height: 36px;
+  }
+  .content {
+    padding: 16px 14px calc(24px + env(safe-area-inset-bottom));
+  }
+  .hero {
+    padding: 20px 18px;
+    gap: 16px;
+  }
+  .hero h1 {
+    font-size: 24px;
+  }
+  .hero p {
+    font-size: 13px;
+  }
+  .hero-user {
+    width: 100%;
+    padding: 12px 14px;
+  }
+  .panel {
+    padding: 16px 14px;
+    margin-bottom: 14px;
+  }
+  .ui-page-header {
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+  }
+  .ui-page-title {
+    font-size: 1.35rem;
+  }
+  .ui-page-actions {
+    width: 100%;
+  }
+  .ui-page-actions > button,
+  .ui-page-actions > a {
+    flex: 1 1 auto;
+  }
+
+  /* Mobile sidebar drawer with safe-area */
+  .sidebar {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    width: min(296px, 84vw);
+    flex-basis: min(296px, 84vw);
+  }
+
+  /* Mobile cart & menu drawers full-height safe area */
+  .fd-cart-drawer,
+  .fd-mobile-menu {
+    width: min(380px, 90vw);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    overscroll-behavior-y: contain;
+  }
+
+  /* Smooth momentum scrolling on data tables */
+  .table-wrap {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  /* Login & Register native mobile spacing */
+  .login-panel-inner {
+    padding: 24px 18px calc(28px + env(safe-area-inset-bottom));
+  }
+  .login-head h1 {
+    font-size: 24px;
+  }
+
+  /* Footer stays compact and well-padded above bottom bar */
+  .fd-footer {
+    padding-top: 36px;
+    padding-bottom: 24px;
+  }
+  .fd-footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
+/* Native Bottom-Sheet Modals on Small Phones */
+@media (max-width: 640px) {
+  .fd-modal-scrim,
+  .modal-back {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .fd-detail-modal,
+  .fd-search-modal,
+  .dialog {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    overscroll-behavior-y: contain;
+  }
+  .fd-detail-modal::before,
+  .fd-search-modal::before,
+  .dialog::before {
+    content: '';
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--color-border-strong);
+    margin: 10px auto 2px;
+    grid-column: 1 / -1;
+  }
+  .fd-detail-media {
+    min-height: 220px;
+    aspect-ratio: 16 / 10;
+  }
+  .fd-detail-content {
+    padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+  }
+  .fd-modal-close {
+    top: 18px;
+    inset-inline-start: 14px;
+    background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+    backdrop-filter: blur(8px);
+  }
+  .dialog {
+    padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
+  }
+  .fd-search-head {
+    padding: 12px 16px;
+  }
+  .fd-search-suggestions {
+    padding: 14px 16px calc(20px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Native 2-Column Compact Product Grid on Mobile Storefront */
+@media (max-width: 560px) {
+  .fd-home-product-grid,
+  .fd-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
+  .fd-product-card {
+    border-radius: 12px;
+  }
+  .fd-product-body {
+    padding: 10px 10px 12px;
+    gap: 5px;
+  }
+  .fd-product-body .fd-meta-line {
+    font-size: 11px;
+    gap: 4px;
+    white-space: normal;
+    overflow: visible;
+    line-height: 1.4;
+  }
+  .fd-product-body .fd-meta-extra {
+    display: none;
+  }
+  .fd-product-body .fd-meta-cat {
+    color: var(--color-accent);
+    font-weight: 600;
+  }
+  .fd-product-title {
+    font-size: 12.5px;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .fd-product-desc {
+    display: none;
+  }
+  .fd-product-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+  .fd-price-stack strong {
+    font-size: 13px;
+  }
+  .fd-price-stack del {
+    font-size: 10.5px;
+  }
+  .fd-quick-add {
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: 11.5px;
+  }
+  .fd-wish-btn {
+    width: 30px;
+    height: 30px;
+    top: 8px;
+    inset-inline-end: 8px;
+  }
+  .fd-course-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 12px 0;
+  }
+  .fd-course-row-price {
+    align-self: flex-end;
+    font-size: 13px;
+  }
+  .fd-catalog-shell {
+    padding-block: 18px 28px;
+  }
+  .fd-catalog-head h1 {
+    font-size: 22px;
+  }
+  .fd-catalog-meta-stats {
+    font-size: 12px;
+  }
+  .fd-filter-toggle {
+    min-height: 44px;
+  }
+}
+
+@media print {
+  .fd-bottom-nav {
+    display: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

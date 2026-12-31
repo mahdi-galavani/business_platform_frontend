@@ -1,6 +1,8 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter } from 'rxjs';
 import { PlatformApi } from '../../core/api';
 import { AuthSession } from '../../core/auth';
 import { CartService } from '../../core/cart.service';
@@ -10,188 +12,7 @@ import { IconComponent } from './icon.component';
 @Component({
   selector: 'app-portal-header',
   imports: [RouterLink, FormsModule, IconComponent],
-  template: `
-    <header class="fd-header">
-      <div class="fd-header-inner">
-        <a
-          class="fd-wordmark"
-          [routerLink]="['/site', activeSlug()]"
-          [attr.aria-label]="'صفحه اصلی ' + displayBrand()">
-          @if (siteConfig.brand().logoUrl; as logo) {
-            <img class="fd-logo-img" [src]="logo" [alt]="displayBrand()">
-          } @else {
-            <span class="fd-wordmark-dot" aria-hidden="true">{{ siteConfig.brand().shortMark }}</span>
-          }
-          <span>{{ displayBrand() }}</span>
-        </a>
-
-        <nav class="fd-nav" aria-label="ناوبری اصلی">
-          @for (item of navItems(); track item.id) {
-            @if (item.externalUrl) {
-              <a [href]="item.externalUrl" target="_blank" rel="noopener noreferrer">{{ item.label }}</a>
-            } @else {
-              <a
-                [routerLink]="linkFor(item)"
-                [fragment]="item.fragment"
-                [class.is-active]="item.matchActive && active() === item.matchActive">
-                {{ item.label }}
-              </a>
-            }
-          }
-        </nav>
-
-        <div class="fd-header-actions">
-          <button
-            type="button"
-            class="fd-icon-action"
-            [attr.aria-label]="'جست‌وجو در ' + displayBrand()"
-            (click)="searchOpen.set(true)">
-            <app-icon name="search"/>
-          </button>
-
-          <button
-            type="button"
-            class="fd-cart-trigger"
-            [attr.aria-label]="'سبد خرید با ' + cart.itemCount() + ' کالا'"
-            (click)="cart.openDrawer()">
-            <app-icon name="bag"/>
-            <span class="fd-cart-label">{{ siteConfig.header().cartLabel }}</span>
-            @if (cart.itemCount() > 0) {
-              <span class="fd-cart-count tabular">{{ cart.itemCount().toLocaleString('fa-IR') }}</span>
-            }
-          </button>
-
-          <a
-            class="fd-account-link"
-            [routerLink]="auth.authenticated() ? '/account' : '/login'"
-            [queryParams]="auth.authenticated() ? {} : { site: activeSlug() }"
-            [attr.title]="accountTitle()">
-            <app-icon name="user"/>
-            @if (auth.authenticated()) {
-              @if (username()) {
-                <span class="fd-account-user" dir="ltr">{{ username() }}</span>
-              } @else {
-                <span>{{ siteConfig.header().accountLabelAuth }}</span>
-              }
-            } @else {
-              <span>{{ siteConfig.header().accountLabelGuest }}</span>
-            }
-          </a>
-
-          <button
-            type="button"
-            class="fd-mobile-toggle"
-            aria-label="باز کردن منوی موبایل"
-            [attr.aria-expanded]="mobileOpen()"
-            (click)="mobileOpen.set(true)">
-            <app-icon name="menu"/>
-          </button>
-        </div>
-      </div>
-    </header>
-
-    @if (mobileOpen()) {
-      <div class="fd-drawer-scrim" (click)="mobileOpen.set(false)">
-        <aside
-          class="fd-mobile-menu"
-          role="dialog"
-          aria-modal="true"
-          aria-label="منوی سایت"
-          (click)="$event.stopPropagation()">
-          <div class="fd-mobile-menu-head">
-            <span class="fd-wordmark">
-              @if (siteConfig.brand().logoUrl; as logo) {
-                <img class="fd-logo-img" [src]="logo" [alt]="displayBrand()">
-              } @else {
-                <span class="fd-wordmark-dot" aria-hidden="true">{{ siteConfig.brand().shortMark }}</span>
-              }
-              <span>{{ displayBrand() }}</span>
-            </span>
-            <button type="button" class="fd-icon-action" aria-label="بستن منو" (click)="mobileOpen.set(false)">
-              <app-icon name="close"/>
-            </button>
-          </div>
-          <nav class="fd-mobile-links" aria-label="منوی موبایل">
-            @for (item of navItems(); track item.id) {
-              @if (item.externalUrl) {
-                <a [href]="item.externalUrl" target="_blank" rel="noopener noreferrer" (click)="mobileOpen.set(false)">
-                  {{ item.mobileLabel || item.label }}
-                </a>
-              } @else {
-                <a [routerLink]="linkFor(item)" [fragment]="item.fragment" (click)="mobileOpen.set(false)">
-                  {{ item.mobileLabel || item.label }}
-                </a>
-              }
-            }
-          </nav>
-          <div class="fd-mobile-menu-foot">
-            <a
-              class="fd-btn fd-btn-primary fd-btn-block"
-              [routerLink]="auth.authenticated() ? '/account' : '/login'"
-              [queryParams]="auth.authenticated() ? {} : { site: activeSlug() }"
-              (click)="mobileOpen.set(false)">
-              @if (auth.authenticated() && username()) {
-                {{ siteConfig.header().accountLabelAuth }} · <span dir="ltr">{{ username() }}</span>
-              } @else {
-                {{ auth.authenticated() ? siteConfig.header().accountLabelAuth : siteConfig.header().mobileAccountLabelGuest }}
-              }
-            </a>
-            @if (!auth.authenticated()) {
-              <a
-                class="fd-btn fd-btn-secondary fd-btn-block"
-                routerLink="/register"
-                [queryParams]="{ site: activeSlug() }"
-                (click)="mobileOpen.set(false)">
-                ثبت‌نام مشتری
-              </a>
-            }
-            <button type="button" class="fd-btn fd-btn-secondary fd-btn-block" (click)="mobileOpen.set(false); cart.openDrawer()">
-              سبد خرید ({{ cart.itemCount().toLocaleString('fa-IR') }})
-            </button>
-          </div>
-        </aside>
-      </div>
-    }
-
-    @if (searchOpen()) {
-      <div class="fd-modal-scrim" (click)="searchOpen.set(false)">
-        <div
-          class="fd-search-modal"
-          role="dialog"
-          aria-modal="true"
-          [attr.aria-label]="'جست‌وجو در ' + displayBrand()"
-          (click)="$event.stopPropagation()">
-          <div class="fd-search-head">
-            <app-icon name="search"/>
-            <input
-              type="search"
-              [placeholder]="siteConfig.header().searchPlaceholder"
-              [(ngModel)]="searchText"
-              (keydown.enter)="runSearch('shop')"
-              autofocus>
-            <button type="button" class="fd-icon-action" aria-label="بستن جست‌وجو" (click)="searchOpen.set(false)">
-              <app-icon name="close"/>
-            </button>
-          </div>
-          <div class="fd-search-suggestions">
-            <p class="fd-search-caption">{{ siteConfig.header().searchCaption }}</p>
-            <div class="fd-search-actions">
-              @if (siteConfig.isModuleEnabled('commerce')) {
-                <button type="button" class="fd-btn fd-btn-primary" (click)="runSearch('shop')">
-                  {{ siteConfig.header().shopSearchLabel }}
-                </button>
-              }
-              @if (siteConfig.isModuleEnabled('academy')) {
-                <button type="button" class="fd-btn fd-btn-secondary" (click)="runSearch('courses')">
-                  {{ siteConfig.header().coursesSearchLabel }}
-                </button>
-              }
-            </div>
-          </div>
-        </div>
-      </div>
-    }
-  `
+  templateUrl: './portal-header.component.html'
 })
 export class PortalHeaderComponent {
   readonly slug = input.required<string>();
@@ -207,6 +28,30 @@ export class PortalHeaderComponent {
   readonly mobileOpen = signal(false);
   readonly searchOpen = signal(false);
   searchText = '';
+
+  private readonly navEvent = toSignal(
+    this.router.events.pipe(filter(e => e instanceof NavigationEnd)),
+    { initialValue: null }
+  );
+  readonly currentPath = computed(() => {
+    const raw = this.navEvent()?.urlAfterRedirects ?? this.router.url ?? '/';
+    return raw.split('?')[0].split('#')[0];
+  });
+  readonly isAccountTab = computed(() => {
+    const p = this.currentPath();
+    return p.startsWith('/account') || p.includes('/orders');
+  });
+  readonly isShopTab = computed(() => {
+    const p = this.currentPath();
+    return this.active() === 'shop' || p.includes('/shop') || p.includes('/checkout') || p.includes('/cart');
+  });
+  readonly isCoursesTab = computed(() => {
+    const p = this.currentPath();
+    return this.active() === 'courses' || p.includes('/courses');
+  });
+  readonly isHomeTab = computed(() =>
+    !this.isAccountTab() && !this.isShopTab() && !this.isCoursesTab() && this.active() === 'home'
+  );
 
   readonly activeSlug = computed(() => this.slug() || this.siteConfig.brand().slug);
   readonly displayBrand = computed(() => this.brandName().trim() || this.siteConfig.brand().name);

@@ -1,0 +1,90 @@
+<div class="fd-page">
+  <app-portal-header [slug]="activeSlug()"/>
+
+  <main class="ck-main">
+    <div class="fd-container">
+      <div class="ck-page-head">
+        <div>
+          <a class="ck-back-link" [routerLink]="['/site', activeSlug(), 'shop']">
+            <app-icon name="arrowRight"/>
+            بازگشت به فروشگاه
+          </a>
+          <h1>تکمیل خرید و پرداخت</h1>
+        </div>
+        <a class="fd-btn fd-btn-secondary" [routerLink]="['/site', activeSlug(), 'orders']">
+          پیگیری سفارش‌های قبلی
+        </a>
+      </div>
+
+      @if (orderItems().length === 0) {
+        <section class="ck-empty-state">
+          <div class="ck-empty-icon">
+            <app-icon name="bag"/>
+          </div>
+          <h2>سبد خرید شما خالی است</h2>
+          <p class="fd-muted-text">
+            برای شروع تسویه حساب، حداقل یک محصول از فروشگاه به سبد خود اضافه کنید.
+          </p>
+          <a class="fd-btn fd-btn-primary" [routerLink]="['/site', activeSlug(), 'shop']">
+            مشاهده محصولات فروشگاه
+          </a>
+        </section>
+      } @else {
+        <app-checkout-steps
+          [current]="step()"
+          [maxReached]="maxStep()"
+          (select)="goToStep($event)"/>
+
+        <div class="ck-layout">
+          <div class="ck-flow">
+            @if (step() === 1) {
+              <app-checkout-address
+                [addresses]="addresses()"
+                [selectedId]="selectedAddress()?.id ?? null"
+                (select)="onSelectAddress($event)"
+                (addressesChanged)="onAddressesChanged($event)"
+                (next)="advanceTo(2)"/>
+            } @else if (step() === 2) {
+              <app-checkout-shipping
+                [methods]="shippingMethods()"
+                [subtotal]="cart.subtotal()"
+                [selectedId]="selectedShippingId()"
+                [deliveryDate]="deliveryDate()"
+                [timeSlot]="timeSlot()"
+                [freeShippingByCoupon]="freeShippingByCoupon()"
+                (selectMethod)="onSelectShipping($event)"
+                (deliveryDateChange)="deliveryDate.set($event)"
+                (timeSlotChange)="timeSlot.set($event)"
+                (back)="step.set(1)"
+                (next)="advanceTo(3)"/>
+            } @else {
+              <app-checkout-payment
+                [methods]="paymentMethods()"
+                [selectedId]="selectedPaymentId()"
+                [note]="orderNote()"
+                [acceptedTerms]="acceptedTerms()"
+                [busy]="submitting()"
+                [error]="submitError()"
+                (selectMethod)="selectedPaymentId.set($event.id)"
+                (noteChange)="orderNote.set($event)"
+                (acceptedTermsChange)="acceptedTerms.set($event)"
+                (back)="step.set(2)"
+                (submit)="submitOrder()"/>
+            }
+          </div>
+
+          <app-checkout-summary
+            [items]="orderItems()"
+            [pricing]="pricing()"
+            [appliedCoupon]="appliedCoupon()"
+            [couponMessage]="couponMessage()"
+            [couponError]="couponError()"
+            (applyCoupon)="onApplyCoupon($event)"
+            (removeCoupon)="onRemoveCoupon()"/>
+        </div>
+      }
+    </div>
+  </main>
+
+  <app-portal-footer [slug]="activeSlug()"/>
+</div>

@@ -65,7 +65,7 @@ const paths: Record<string, string> = {
 
 @Component({
   selector: 'app-icon',
-  template: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="path()"/></svg>',
+  templateUrl: './icon.component.html',
   styles: [':host{display:inline-flex;width:1.18em;height:1.18em;flex:none;vertical-align:middle}svg{width:100%;height:100%}']
 })
 export class IconComponent {

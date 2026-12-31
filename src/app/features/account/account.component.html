@@ -1,0 +1,145 @@
+<div class="fd-page" dir="rtl">
+  <app-portal-header [slug]="slug()" active="home"/>
+
+  <main class="fd-container account-shell">
+    <section class="account-welcome">
+      <div>
+        <span class="eyebrow light">حساب کاربری</span>
+        <h1>خوش برگشتی{{ name() ? '، ' + name() : '' }}</h1>
+        <p>سفارش‌های فروشگاه، اطلاعات پروفایل و مسیر آموزشی خود را از این بخش دنبال کنید.</p>
+      </div>
+      <div class="account-welcome-actions">
+        <a class="account-shop-link" [routerLink]="['/site', slug(), 'shop']">بازدید از فروشگاه</a>
+        <button type="button" class="account-logout-btn" (click)="logout()">خروج از حساب</button>
+      </div>
+    </section>
+
+    @if (error()) {
+      <div class="notice" role="alert">{{ error() }}</div>
+    }
+    @if (message()) {
+      <div class="success" role="status">{{ message() }}</div>
+    }
+
+    <div class="account-grid">
+      <section class="panel account-panel">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">حساب من</span>
+            <h2>اطلاعات پروفایل</h2>
+          </div>
+          @if (!editing()) {
+            <button type="button" class="quiet-btn" (click)="startEdit()" [disabled]="!profile()">ویرایش اطلاعات</button>
+          }
+        </div>
+        @if (editing()) {
+          <form class="account-form" (ngSubmit)="saveProfile()" #profileForm="ngForm" novalidate>
+            <div class="account-form-grid">
+              <label>
+                نام
+                <input name="firstName" [(ngModel)]="editModel.firstName" required maxlength="100">
+              </label>
+              <label>
+                نام خانوادگی
+                <input name="lastName" [(ngModel)]="editModel.lastName" required maxlength="100">
+              </label>
+              <label>
+                شماره تماس
+                <input name="phoneNumber" [(ngModel)]="editModel.phoneNumber" maxlength="32" dir="ltr">
+              </label>
+              <label>
+                کد ملی
+                <input name="nationalId" [(ngModel)]="editModel.nationalId" maxlength="10" dir="ltr">
+              </label>
+              <label class="full-field">
+                نشانی
+                <input name="address" [(ngModel)]="editModel.address" maxlength="500">
+              </label>
+            </div>
+            <div class="account-form-actions">
+              <button class="fd-btn fd-btn-primary" type="submit" [disabled]="profileForm.invalid || saving()">
+                {{ saving() ? 'در حال ذخیره…' : 'ذخیره تغییرات' }}
+              </button>
+              <button class="fd-btn fd-btn-secondary" type="button" (click)="cancelEdit()" [disabled]="saving()">انصراف</button>
+            </div>
+          </form>
+        } @else if (profile(); as p) {
+          <div class="account-profile">
+            <div class="account-avatar">{{ initials() }}</div>
+            <div>
+              <strong>{{ name() || 'کاربر' }}</strong>
+              <p class="tabular">{{ p['phoneNumber'] || 'شماره تماس ثبت نشده' }}</p>
+              <small>{{ p['address'] || 'نشانی ثبت نشده' }}</small>
+            </div>
+          </div>
+        } @else {
+          <p class="muted">اطلاعات پروفایل هنوز بارگذاری نشده است.</p>
+        }
+      </section>
+
+      <section class="panel account-panel">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">خریدهای من</span>
+            <h2>سفارش‌های فروشگاه</h2>
+          </div>
+          <a class="quiet-btn" [routerLink]="['/site', slug(), 'orders']">همه سفارش‌ها</a>
+        </div>
+        @if (orders().length) {
+          <div class="account-orders">
+            @for (order of orders().slice(0, 5); track order.orderCode) {
+              <a class="account-order" [routerLink]="['/site', slug(), 'orders']" [queryParams]="{ code: order.orderCode }">
+                <span class="order-monogram">س</span>
+                <div>
+                  <strong class="tabular" dir="ltr">{{ order.orderCode }}</strong>
+                  <small class="tabular">{{ date(order.createdAt) }}</small>
+                </div>
+                <app-status-indicator
+                  [label]="statusMeta(order.status).label"
+                  [tone]="statusMeta(order.status).tone"/>
+                <b class="tabular">{{ money(order.pricing.total) }} {{ currency(order.pricing.currency) }}</b>
+              </a>
+            }
+          </div>
+        } @else {
+          <div class="account-empty">
+            <p>هنوز سفارشی ثبت نشده است.</p>
+            <a [routerLink]="['/site', slug(), 'shop']">مشاهده و انتخاب از فروشگاه</a>
+          </div>
+        }
+      </section>
+
+      <section class="panel account-panel account-learning">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow">مسیر یادگیری</span>
+            <h2>دوره‌های من</h2>
+          </div>
+          <a class="quiet-btn" [routerLink]="['/site', slug(), 'courses']">مشاهده دوره‌ها</a>
+        </div>
+        @if (enrollments().length) {
+          <div class="account-courses">
+            @for (item of enrollments(); track item['enrollmentId']) {
+              <a class="account-course" [routerLink]="['/customer-learning', item['classId'], item['enrollmentId']]">
+                <span class="order-monogram"><app-icon name="book"/></span>
+                <div>
+                  <strong>{{ item['title'] || 'دوره آموزشی' }}</strong>
+                  <small class="tabular">{{ term(item) }}</small>
+                </div>
+                <span class="order-status">{{ courseStatus(item['status']) }}</span>
+                <span class="account-course-link">کلاس و کارنامه</span>
+              </a>
+            }
+          </div>
+        } @else {
+          <div class="account-course-note">
+            <p>هنوز در دوره‌ای ثبت‌نام نکرده‌اید. برای مشاهده دوره‌های آکادمی وارد صفحه دوره‌ها شوید.</p>
+            <a [routerLink]="['/site', slug(), 'courses']">مشاهده دوره‌های آکادمی</a>
+          </div>
+        }
+      </section>
+    </div>
+  </main>
+
+  <app-portal-footer [slug]="slug()"/>
+</div>

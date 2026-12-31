@@ -4,17 +4,7 @@ export type SkeletonVariant = 'line' | 'title' | 'card' | 'row' | 'avatar';
 
 @Component({
   selector: 'app-skeleton',
-  template: `
-    @for (idx of items(); track idx) {
-      <span
-        class="ui-skeleton"
-        [attr.data-variant]="variant()"
-        [style.width]="width() ?? null"
-        [style.height]="height() ?? null"
-        aria-hidden="true"
-      ></span>
-    }
-  `
+  templateUrl: './skeleton.component.html'
 })
 export class SkeletonComponent {
   readonly variant = input<SkeletonVariant>('line');

@@ -1,0 +1,163 @@
+<div class="fd-page" dir="rtl">
+  <app-portal-header [slug]="slug()" [brandName]="brandLabel()" active="shop"/>
+
+  <main class="fd-container fd-catalog-shell">
+    @if (commerceEnabled()) {
+    <header class="fd-catalog-head">
+      <div>
+        <span class="fd-kicker">فروشگاه {{ brandLabel() }}</span>
+        <h1>مواد اولیه، ابزار و تجهیزات قنادی</h1>
+        <p class="fd-muted-text">
+          محصولات تست‌شده در کارگاه آموزشی {{ brandLabel() }} برای کیفیت پایدار در هر پخت.
+        </p>
+      </div>
+      <div class="fd-catalog-meta-stats tabular">
+        <span>{{ filtered().length.toLocaleString('fa-IR') }} محصول</span>
+        <span aria-hidden="true">·</span>
+        <span>ارسال رایگان بالای ۱٬۸۰۰٬۰۰۰ تومان</span>
+      </div>
+    </header>
+
+    <div class="fd-toolbar">
+      <div class="fd-category-tabs" role="tablist" aria-label="دسته‌بندی محصولات">
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="category() === 'همه'"
+          [class.is-active]="category() === 'همه'"
+          (click)="category.set('همه')">
+          همه
+        </button>
+        @for (cat of categories(); track cat) {
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="category() === cat"
+            [class.is-active]="category() === cat"
+            (click)="category.set(cat)">
+            {{ cat }}
+          </button>
+        }
+      </div>
+
+      <div class="fd-toolbar-controls">
+        <div class="fd-search-field" role="search">
+          <app-icon class="fd-search-icon" name="search"/>
+          <input
+            type="search"
+            aria-label="جست‌وجو در محصولات"
+            placeholder="نام کالا یا کاربرد…"
+            [value]="query()"
+            (input)="query.set($any($event.target).value)">
+          @if (query().trim()) {
+            <button type="button" class="fd-search-clear" aria-label="پاک کردن جست‌وجو" (click)="query.set('')">
+              <app-icon name="close"/>
+            </button>
+          }
+        </div>
+
+        <div class="fd-select-field">
+          <label class="sr-only" for="shop-sort">مرتب‌سازی</label>
+          <select id="shop-sort" [value]="sort()" (change)="sort.set($any($event.target).value)">
+            <option value="featured">پیشنهاد کارگاه</option>
+            <option value="low">ارزان‌ترین</option>
+            <option value="high">گران‌ترین</option>
+            <option value="rating">محبوب‌ترین</option>
+          </select>
+        </div>
+
+        <button type="button" class="fd-btn fd-btn-secondary fd-filter-toggle" (click)="mobileFilterOpen.set(true)">
+          <app-icon name="filter"/>
+          <span>فیلتر</span>
+          @if (activeFilterCount() > 0) {
+            <span class="fd-filter-count tabular">{{ activeFilterCount().toLocaleString('fa-IR') }}</span>
+          }
+        </button>
+      </div>
+    </div>
+
+    <div class="fd-catalog-layout">
+      <app-shop-filters
+        [categories]="categoryCounts()"
+        [totalCount]="products().length"
+        [selectedCategory]="category()"
+        [onlyInStock]="onlyInStock()"
+        [onlyDiscounted]="onlyDiscounted()"
+        [onlyWishlisted]="onlyWishlisted()"
+        [wishlistCount]="cart.wishlist().length"
+        [hasFilters]="hasFilters()"
+        [mobileOpen]="mobileFilterOpen()"
+        (selectCategory)="category.set($event)"
+        (toggleInStock)="onlyInStock.set(!onlyInStock())"
+        (toggleDiscounted)="onlyDiscounted.set(!onlyDiscounted())"
+        (toggleWishlisted)="onlyWishlisted.set(!onlyWishlisted())"
+        (resetAll)="resetFilters()"
+        (closeMobile)="mobileFilterOpen.set(false)"/>
+
+      <section class="fd-catalog-grid-wrap" aria-label="فهرست محصولات">
+        @if (hasFilters()) {
+          <app-shop-active-filters
+            [resultCount]="filtered().length"
+            [category]="category()"
+            [query]="query()"
+            [onlyInStock]="onlyInStock()"
+            [onlyDiscounted]="onlyDiscounted()"
+            [onlyWishlisted]="onlyWishlisted()"
+            (clearCategory)="category.set('همه')"
+            (clearQuery)="query.set('')"
+            (clearInStock)="onlyInStock.set(false)"
+            (clearDiscounted)="onlyDiscounted.set(false)"
+            (clearWishlisted)="onlyWishlisted.set(false)"/>
+        }
+
+        <div class="fd-product-grid">
+          @if (loading()) {
+            @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+              <app-skeleton variant="card" height="320px"/>
+            }
+          } @else {
+            @for (product of filtered(); track product.id) {
+              <app-shop-product-card
+                [product]="product"
+                [wishlisted]="cart.isWishlisted(product.id)"
+                (openDetail)="selected.set($event)"
+                (quickAdd)="addToCart($event, $event.variants[0] ?? '', 1)"
+                (toggleWishlist)="toggleWishlist($event)"/>
+            } @empty {
+              <div class="full-field">
+                <app-empty-state
+                  icon="search"
+                  title="محصولی با این فیلتر پیدا نشد"
+                  description="عبارت جست‌وجو یا فیلترهای کناری را تغییر دهید.">
+                  <button type="button" class="fd-btn fd-btn-secondary" (click)="resetFilters()">
+                    نمایش همه محصولات
+                  </button>
+                </app-empty-state>
+              </div>
+            }
+          }
+        </div>
+      </section>
+    </div>
+    } @else {
+      <app-empty-state
+        icon="box"
+        title="فروشگاه برای این کسب‌وکار فعال نیست"
+        description="این بخش به‌صورت ماژولار قابل فعال‌سازی است. برای مشاهده سایر بخش‌ها به صفحه اصلی برگردید.">
+        <a class="fd-btn fd-btn-primary" [routerLink]="['/site', slug()]">بازگشت به صفحه اصلی</a>
+      </app-empty-state>
+    }
+  </main>
+
+  @if (selected(); as product) {
+    <app-shop-product-modal
+      [slug]="slug()"
+      [product]="product"
+      [related]="relatedProducts(product)"
+      (close)="selected.set(null)"
+      (addToCart)="addToCart($event.product, $event.variant, $event.quantity)"
+      (selectRelated)="selected.set($event)"/>
+  }
+
+  <app-portal-footer [slug]="slug()" [brandName]="brandLabel()"/>
+</div>

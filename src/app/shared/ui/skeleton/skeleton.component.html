@@ -1,0 +1,9 @@
+@for (idx of items(); track idx) {
+  <span
+    class="ui-skeleton"
+    [attr.data-variant]="variant()"
+    [style.width]="width() ?? null"
+    [style.height]="height() ?? null"
+    aria-hidden="true"
+  ></span>
+}
