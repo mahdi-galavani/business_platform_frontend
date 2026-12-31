@@ -2,10 +2,17 @@ import {Injectable, computed, inject, signal} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {CanActivateFn, Router} from '@angular/router';
 import {Observable, catchError, map, of, shareReplay, tap, throwError} from 'rxjs';
+import {canSeeItem, itemFor} from '../layout/navigation';
 
 export type LoginResponse = { accessToken: string; tenantId: string };
 export type LoginRequest = { username: string; password: string; tenantId?: string };
-export type CurrentUser = { userId: string; tenantId: string; username: string; permissions: string[] };
+export type CurrentUser = {
+    userId: string;
+    tenantId: string;
+    username: string;
+    permissions: string[];
+    modules: string[];
+};
 
 @Injectable({providedIn: 'root'})
 export class AuthSession {
@@ -17,10 +24,11 @@ export class AuthSession {
     readonly authenticated = this.tokenState.asReadonly();
     readonly currentUser = this.currentUserState.asReadonly();
     readonly permissions = computed(() => this.currentUserState()?.permissions ?? []);
+    readonly modules = computed(() => this.currentUserState()?.modules ?? []);
 
     constructor() {
         if (this.tokenState()) {
-            // نشست ذخیره‌شده: مجوزها را برای نمایش منوها و محافظت مسیرها بازیابی می‌کنیم.
+            // نشست ذخیره‌شده: مجوزها و ماژول‌ها را برای نمایش منوها و محافظت مسیرها بازیابی می‌کنیم.
             this.loadCurrentUser().subscribe({error: () => { /* pages handle expired sessions */ }});
         }
     }
@@ -37,12 +45,17 @@ export class AuthSession {
         );
     }
 
-    /** هویت و مجوزهای نشست جاری؛ نتیجه تا زمان خروج یا درخواست اجباری کش می‌شود. */
+    /** هویت، مجوزها و ماژول‌های نشست جاری؛ نتیجه تا زمان خروج یا درخواست اجباری کش می‌شود. */
     loadCurrentUser(force = false): Observable<CurrentUser> {
         const cached = this.currentUserState();
         if (cached && !force) return of(cached);
         if (!force && this.meRequest) return this.meRequest;
         this.meRequest = this.http.get<CurrentUser>('/api/v1/auth/me').pipe(
+            map(user => ({
+                ...user,
+                permissions: Array.isArray(user.permissions) ? user.permissions : [],
+                modules: Array.isArray(user.modules) ? user.modules : []
+            })),
             tap(user => this.currentUserState.set(user)),
             catchError(error => {
                 this.meRequest = null;
@@ -55,6 +68,20 @@ export class AuthSession {
 
     hasPermission(permission: string): boolean {
         return this.currentUserState()?.permissions.includes(permission) ?? false;
+    }
+
+    hasAnyPermission(permissions: string[]): boolean {
+        const granted = this.currentUserState()?.permissions ?? [];
+        return permissions.some(permission => granted.includes(permission));
+    }
+
+    hasModule(moduleKey: string): boolean {
+        return this.currentUserState()?.modules.includes(moduleKey) ?? false;
+    }
+
+    hasAnyModule(moduleKeys: string[]): boolean {
+        const enabled = this.currentUserState()?.modules ?? [];
+        return moduleKeys.some(moduleKey => enabled.includes(moduleKey));
     }
 
     logout(): void {
@@ -99,16 +126,46 @@ export const requireAuth: CanActivateFn = (_route, state) => {
     return inject(Router).createUrlTree(['/login'], {queryParams: {returnUrl: state.url}});
 };
 
+function permissionCheck(check: (user: CurrentUser) => boolean): CanActivateFn {
+    return (_route, state) => {
+        const auth = inject(AuthSession);
+        const router = inject(Router);
+        if (!auth.authenticated()) {
+            return router.createUrlTree(['/login'], {queryParams: {returnUrl: state.url}});
+        }
+        const cached = auth.currentUser();
+        if (cached && check(cached)) return true;
+        if (cached) return router.createUrlTree(['/admin']);
+        return auth.loadCurrentUser().pipe(
+            map(user => check(user) ? true : router.createUrlTree(['/admin'])),
+            catchError(() => of(router.createUrlTree(['/admin'])))
+        );
+    };
+}
+
 /** فقط کاربرانی که مجوز مشخص‌شده را دارند به مسیر دسترسی پیدا می‌کنند. */
-export const requirePermission = (permission: string): CanActivateFn => (_route, state) => {
+export const requirePermission = (permission: string): CanActivateFn =>
+    permissionCheck(user => user.permissions.includes(permission));
+
+/** دسترسی به مسیر با داشتن حداقل یکی از مجوزهای داده‌شده. */
+export const requireAnyPermission = (permissions: string[]): CanActivateFn =>
+    permissionCheck(user => permissions.some(permission => user.permissions.includes(permission)));
+
+/** دسترسی به میزکار هر بخش بر اساس مجوز و فعال بودن ماژول همان بخش. */
+export const requireSectionAccess: CanActivateFn = (route, state) => {
     const auth = inject(AuthSession);
     const router = inject(Router);
     if (!auth.authenticated()) {
         return router.createUrlTree(['/login'], {queryParams: {returnUrl: state.url}});
     }
-    if (auth.hasPermission(permission)) return true;
+    const item = itemFor(route.paramMap.get('section') ?? '');
+    if (!item) return router.createUrlTree(['/admin']);
+    const check = (user: CurrentUser) => canSeeItem(item, user.permissions, user.modules);
+    const cached = auth.currentUser();
+    if (cached && check(cached)) return true;
+    if (cached) return router.createUrlTree(['/admin']);
     return auth.loadCurrentUser().pipe(
-        map(user => user.permissions.includes(permission) ? true : router.createUrlTree(['/admin'])),
+        map(user => check(user) ? true : router.createUrlTree(['/admin'])),
         catchError(() => of(router.createUrlTree(['/admin'])))
     );
 };

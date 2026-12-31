@@ -4,41 +4,58 @@
     <h1>میزکار کسب‌وکار</h1>
     <p>فروش، آکادمی، انبار، امور مالی و ظاهر وب‌سایت را از یک فضای یکپارچه و آرام مدیریت کنید.</p>
     <div class="hero-action-row">
-      <a class="hero-link" routerLink="/workspace/reports">مشاهده گزارش‌ها <app-icon name="chevron"/></a>
-      <a class="hero-link" routerLink="/settings/themes">تنظیمات ظاهر و تم <app-icon name="palette"/></a>
+      @if (canSeeReport()) {
+        <a class="hero-link" routerLink="/workspace/reports">مشاهده گزارش‌ها <app-icon name="chevron"/></a>
+      }
+      @if (auth.hasAnyPermission(['tenant.profile.read', 'tenant.profile.update'])) {
+        <a class="hero-link" routerLink="/settings/themes">تنظیمات ظاهر و تم <app-icon name="palette"/></a>
+      }
     </div>
+  </div>
+  <div class="hero-user" aria-live="polite" aria-label="کاربر واردشده">
+    <span class="hero-user-avatar"><app-icon name="user"/></span>
+    <span class="hero-user-copy">
+      <span class="hero-user-label">وارد شده با حساب</span>
+      <strong dir="ltr">{{ auth.currentUser()?.username ?? '…' }}</strong>
+      <small>
+        {{ auth.permissions().length.toLocaleString('fa-IR') }} دسترسی ·
+        {{ auth.modules().length.toLocaleString('fa-IR') }} ماژول فعال
+      </small>
+    </span>
   </div>
 </section>
 
-<div class="section-heading">
-  <div>
-    <span class="eyebrow">خلاصه عملکرد</span>
-    <h2>شاخص‌های عملیاتی</h2>
+@if (canSeeReport()) {
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">خلاصه عملکرد</span>
+      <h2>شاخص‌های عملیاتی</h2>
+    </div>
+    <button type="button" class="quiet-btn" (click)="load()" [disabled]="loading()">
+      <app-icon name="refresh"/> به‌روزرسانی
+    </button>
   </div>
-  <button type="button" class="quiet-btn" (click)="load()" [disabled]="loading()">
-    <app-icon name="refresh"/> به‌روزرسانی
-  </button>
-</div>
 
-@if (error()) {
-  <div class="notice" role="status">
-    {{ error() }}
-    <button type="button" class="quiet-btn" (click)="load()">تلاش مجدد</button>
+  @if (error()) {
+    <div class="notice" role="status">
+      {{ error() }}
+      <button type="button" class="quiet-btn" (click)="load()">تلاش مجدد</button>
+    </div>
+  }
+
+  <div class="metric-grid">
+    @for (metric of metrics(); track metric.label) {
+      <article class="metric-card">
+        <span class="tile-icon" [class]="'tile-icon ' + metric.tone">
+          <app-icon [name]="metric.icon"/>
+        </span>
+        <span class="metric-label">{{ metric.label }}</span>
+        <strong class="metric-value tabular">{{ loading() ? '…' : number(metric.value) }}</strong>
+        <small>۳۰ روز اخیر</small>
+      </article>
+    }
   </div>
 }
-
-<div class="metric-grid">
-  @for (metric of metrics(); track metric.label) {
-    <article class="metric-card">
-      <span class="tile-icon" [class]="'tile-icon ' + metric.tone">
-        <app-icon [name]="metric.icon"/>
-      </span>
-      <span class="metric-label">{{ metric.label }}</span>
-      <strong class="metric-value tabular">{{ loading() ? '…' : number(metric.value) }}</strong>
-      <small>۳۰ روز اخیر</small>
-    </article>
-  }
-</div>
 
 <div class="section-heading">
   <div>

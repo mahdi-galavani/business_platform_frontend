@@ -1,0 +1,237 @@
+<div class="page-heading">
+  <span class="large-icon"><app-icon name="lock"/></span>
+  <div>
+    <span class="eyebrow">مدیریت دسترسی‌ها</span>
+    <h1>نقش‌ها و دسترسی‌ها</h1>
+    <p>فهرست کامل دسترسی‌های سامانه، ساخت و ویرایش نقش‌ها و تخصیص یا گرفتن نقش‌ها از کاربران سازمان.</p>
+  </div>
+</div>
+
+@if (error()) { <div class="notice" role="alert">{{ error() }}</div> }
+@if (message()) { <div class="success" role="status">{{ message() }}</div> }
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <h2>نقش‌های سازمان</h2>
+      <p class="muted">نقش‌ها مجموعه‌ای از دسترسی‌ها هستند و از بخش کاربران به اعضای سازمان تخصیص داده می‌شوند.</p>
+    </div>
+    <div class="button-row">
+      <button type="button" class="quiet-btn" (click)="load()" [disabled]="loading()">
+        <app-icon name="refresh"/> به‌روزرسانی
+      </button>
+      <button type="button" class="primary-btn" (click)="openCreateRole()">
+        <app-icon name="plus"/> نقش جدید
+      </button>
+    </div>
+  </div>
+
+  <div class="access-role-grid">
+    @for (role of roles(); track role.id) {
+      <article class="access-role-card">
+        <header>
+          <div>
+            <strong>{{ roleLabel(role.roleKey) }}</strong>
+            <small class="muted" dir="ltr">{{ role.roleKey }}</small>
+          </div>
+          <span class="role-chip">{{ memberCount(role).toLocaleString('fa-IR') }} عضو</span>
+        </header>
+        <div class="access-chip-list">
+          @for (permission of role.permissions; track permission) {
+            <span class="access-chip" [title]="permission">
+              {{ permissionLabel(permission) }}
+              <small dir="ltr">{{ permission }}</small>
+            </span>
+          } @empty {
+            <span class="muted">بدون دسترسی</span>
+          }
+        </div>
+        <footer>
+          @if (role.isAdmin) {
+            <small class="muted">نقش مدیر سازمان دارای همه دسترسی‌های فعال است و قابل حذف یا ویرایش نیست.</small>
+          } @else {
+            <button type="button" class="quiet-btn" (click)="openEditRole(role)">
+              <app-icon name="edit"/> ویرایش دسترسی‌ها
+            </button>
+            <button type="button" class="quiet-btn is-danger" (click)="openDeleteRole(role)">
+              <app-icon name="trash"/> حذف نقش
+            </button>
+          }
+        </footer>
+      </article>
+    } @empty {
+      <p class="muted">{{ loading() ? 'در حال دریافت نقش‌ها…' : 'نقشی ثبت نشده است.' }}</p>
+    }
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <h2>تخصیص نقش به کاربران</h2>
+      <p class="muted">با علامت‌زدن هر نقش، آن نقش به کاربر داده یا از او گرفته می‌شود. تغییر نقش خودتان و گرفتن نقش مدیر سازمان از این بخش ممکن نیست.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>کاربر</th>
+          @for (role of roles(); track role.id) {
+            <th dir="ltr">{{ role.roleKey }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of users(); track user.id) {
+          <tr>
+            <td>
+              <span class="user-username" dir="ltr">{{ user.username }}</span>
+              <small class="muted">{{ fullName(user) }}</small>
+              @if (isSelf(user)) { <span class="user-tag">شما</span> }
+            </td>
+            @for (role of roles(); track role.id) {
+              <td>
+                <label class="check-field">
+                  <input
+                    type="checkbox"
+                    [checked]="hasRole(user, role)"
+                    [disabled]="roleAssignmentDisabled(user, role)"
+                    [attr.aria-label]="'نقش ' + roleLabel(role.roleKey) + ' برای ' + user.username"
+                    (change)="toggleUserRole(user, role, $any($event.target).checked)">
+                  <span class="muted">{{ roleLabel(role.roleKey) }}</span>
+                </label>
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr>
+            <td [attr.colspan]="roles().length + 1" class="empty-state">
+              {{ loading() ? 'در حال دریافت کاربران…' : 'کاربری برای نمایش وجود ندارد.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <h2>کتابخانه دسترسی‌ها</h2>
+      <p class="muted">
+        {{ permissions().length.toLocaleString('fa-IR') }} دسترسی ثبت‌شده؛
+        {{ availablePermissionCount().toLocaleString('fa-IR') }} دسترسی مربوط به ماژول‌های فعال سازمان است.
+      </p>
+    </div>
+  </div>
+  <div class="access-permission-grid">
+    @for (group of permissionGroups(); track group.moduleKey) {
+      <article class="access-module-card">
+        <header>
+          <div>
+            <strong>{{ moduleLabel(group.moduleKey) }}</strong>
+            <small class="muted" dir="ltr">{{ group.moduleKey }}</small>
+          </div>
+          <span class="status-pill" [class.is-off]="!group.moduleEnabled">
+            {{ group.moduleEnabled ? 'فعال' : 'غیرفعال' }}
+          </span>
+        </header>
+        <ul>
+          @for (permission of group.permissions; track permission.key) {
+            <li>
+              <strong>{{ permissionLabel(permission.key) }}</strong>
+              <code dir="ltr">{{ permission.key }}</code>
+              <small class="muted">{{ permission.description }}</small>
+            </li>
+          }
+        </ul>
+      </article>
+    } @empty {
+      <p class="muted">{{ loading() ? 'در حال دریافت دسترسی‌ها…' : 'دسترسی‌ای ثبت نشده است.' }}</p>
+    }
+  </div>
+</section>
+
+@if (editorOpen()) {
+  <div class="modal-back" (click)="closeRoleEditor()">
+    <section
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="editingRole() ? 'ویرایش دسترسی‌های نقش' : 'ساخت نقش جدید'"
+      (click)="$event.stopPropagation()">
+      <div class="dialog-head">
+        <h2>{{ editingRole() ? 'ویرایش دسترسی‌های نقش' : 'ساخت نقش جدید' }}</h2>
+        <button type="button" class="icon-btn" aria-label="بستن" (click)="closeRoleEditor()">
+          <app-icon name="close"/>
+        </button>
+      </div>
+      <form (ngSubmit)="submitRole()" novalidate>
+        <label>
+          <span>کلید نقش <small class="muted">(لاتین کوچک، مثل فروشنده)</small></span>
+          <input name="roleKey" dir="ltr" [ngModel]="roleKey()" (ngModelChange)="roleKey.set($event)"
+                 [disabled]="!!editingRole()" placeholder="sales_manager" maxlength="100">
+          @if (editingRole(); as role) {
+            <small class="muted">نقش: {{ roleLabel(role.roleKey) }}</small>
+          }
+        </label>
+
+        <fieldset class="access-permission-picker">
+          <legend>دسترسی‌ها</legend>
+          <div class="access-picker-list">
+            @for (permission of permissions(); track permission.key) {
+              <label class="check-field" [class.is-disabled]="!permission.moduleEnabled">
+                <input
+                  type="checkbox"
+                  [checked]="hasSelectedPermission(permission.key)"
+                  [disabled]="!permission.moduleEnabled"
+                  (change)="togglePermission(permission.key, $any($event.target).checked)">
+                <span>
+                  {{ permissionLabel(permission.key) }}
+                  <small class="muted" dir="ltr">{{ permission.key }}</small>
+                  @if (!permission.moduleEnabled) {
+                    <small class="muted">(ماژول {{ moduleLabel(permission.moduleKey) }} غیرفعال است)</small>
+                  }
+                </span>
+              </label>
+            } @empty {
+              <p class="muted">دسترسی‌ای برای انتخاب وجود ندارد.</p>
+            }
+          </div>
+        </fieldset>
+
+        @if (formError()) { <div class="notice" role="alert">{{ formError() }}</div> }
+
+        <div class="dialog-actions">
+          <button class="primary-btn" type="submit" [disabled]="formBusy()">
+            {{ formBusy() ? 'در حال ذخیره…' : (editingRole() ? 'ذخیره دسترسی‌ها' : 'ایجاد نقش') }}
+          </button>
+          <button class="quiet-btn" type="button" (click)="closeRoleEditor()" [disabled]="formBusy()">انصراف</button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
+@if (deleteTarget(); as target) {
+  <div class="modal-back" (click)="closeDeleteRole()">
+    <section class="dialog dialog-sm" role="dialog" aria-modal="true" aria-label="حذف نقش" (click)="$event.stopPropagation()">
+      <div class="dialog-head">
+        <h2>حذف نقش</h2>
+        <button type="button" class="icon-btn" aria-label="بستن" (click)="closeDeleteRole()">
+          <app-icon name="close"/>
+        </button>
+      </div>
+      <p>آیا از حذف نقش <strong>{{ roleLabel(target.roleKey) }}</strong> مطمئن هستید؟ نقش‌هایی که هنوز عضو دارند حذف نمی‌شوند.</p>
+      @if (deleteError()) { <div class="notice" role="alert">{{ deleteError() }}</div> }
+      <div class="dialog-actions">
+        <button type="button" class="primary-btn users-danger-btn" [disabled]="deleteBusy()" (click)="confirmDeleteRole()">
+          {{ deleteBusy() ? 'در حال حذف…' : 'حذف نقش' }}
+        </button>
+        <button type="button" class="quiet-btn" (click)="closeDeleteRole()" [disabled]="deleteBusy()">انصراف</button>
+      </div>
+    </section>
+  </div>
+}

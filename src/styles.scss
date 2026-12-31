@@ -2136,7 +2136,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   background: var(--color-hero-bg);
   color: var(--color-hero-text);
   box-shadow: var(--shadow-sm);
+  display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
 }
+.hero-copy { flex: 1; min-width: 260px; }
+.hero-user {
+  display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.22); border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(4px);
+}
+.hero-user-avatar {
+  display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px;
+  border-radius: 50%; background: rgba(255, 255, 255, 0.16); color: var(--color-hero-text); flex: none;
+}
+.hero-user-copy { display: flex; flex-direction: column; gap: 2px; }
+.hero-user-label { font-size: 11px; color: var(--color-hero-muted); }
+.hero-user-copy strong { font-size: 16px; color: var(--color-hero-text); }
+.hero-user-copy small { font-size: 11px; color: var(--color-hero-muted); }
 .hero h1 { font-size: clamp(26px, 3vw, 36px); color: var(--color-hero-text); margin: 4px 0 8px; }
 .hero p { color: var(--color-hero-muted); max-width: 56ch; font-size: 15px; line-height: 1.85; }
 .hero-action-row { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 22px; }
@@ -2573,6 +2588,41 @@ tbody tr:hover, .row-selected { background: var(--color-surface-muted); }
 .dialog-sm { width: min(460px, 100%); }
 .primary-btn.users-danger-btn { border-color: var(--color-danger); background: var(--color-danger); }
 .primary-btn.users-danger-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--color-danger) 85%, #000); }
+/* Access & permission management */
+.access-role-grid, .access-permission-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-top: 16px;
+}
+.access-role-card, .access-module-card {
+  display: flex; flex-direction: column; gap: 12px; padding: 16px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);
+}
+.access-role-card header, .access-module-card header {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+}
+.access-role-card header div, .access-module-card header div { display: flex; flex-direction: column; gap: 2px; }
+.access-role-card footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.access-chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.access-chip {
+  display: inline-flex; flex-direction: column; padding: 4px 10px; border-radius: 8px;
+  border: 1px solid var(--color-border); background: var(--color-surface-muted);
+  color: var(--color-heading); font-size: 12px; line-height: 1.6;
+}
+.access-chip small { font-size: 10px; color: var(--color-text-muted); }
+.access-module-card ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.access-module-card li { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; border-top: 1px solid var(--color-border); }
+.access-module-card li:first-child { padding-top: 0; border-top: 0; }
+.access-module-card code { font-size: 11px; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.access-permission-picker {
+  margin: 16px 0 0; padding: 14px 16px; border: 1px solid var(--color-border);
+  border-radius: var(--radius-md); background: var(--color-surface-muted); max-height: 320px; overflow: auto;
+}
+.access-permission-picker legend { padding-inline: 6px; font-size: 13px; font-weight: 700; color: var(--color-heading); }
+.access-picker-list { display: grid; gap: 8px; }
+.access-picker-list .check-field { align-items: flex-start; }
+.access-picker-list .check-field span { display: flex; flex-direction: column; gap: 1px; }
+.access-picker-list .check-field.is-disabled { opacity: 0.6; }
+.quiet-btn.is-danger { color: var(--color-danger); border-color: color-mix(in srgb, var(--color-danger) 45%, transparent); }
+.quiet-btn.is-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--color-danger) 10%, transparent); }
 .search-results { margin-top: 12px; display: grid; gap: 4px; }
 .result-item { width: 100%; justify-content: flex-start; padding: 10px 12px; border: 0; background: transparent; color: var(--color-text-primary); }
 .result-item:hover { background: var(--color-surface-muted); }

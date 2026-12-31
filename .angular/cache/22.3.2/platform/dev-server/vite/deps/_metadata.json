@@ -1,61 +1,61 @@
 {
-  "hash": "afb7ce2a",
-  "configHash": "7dec1b3e",
+  "hash": "aff7e3ab",
+  "configHash": "243b2453",
   "lockfileHash": "c4c6976c",
-  "browserHash": "1822283e",
+  "browserHash": "2cee900d",
   "optimized": {
     "@angular/common": {
       "src": "../../../../../../../node_modules/@angular/common/fesm2022/common.mjs",
       "file": "@angular_common.js",
-      "fileHash": "fa1ae8c6",
+      "fileHash": "160524e9",
       "needsInterop": false
     },
     "@angular/common/http": {
       "src": "../../../../../../../node_modules/@angular/common/fesm2022/http.mjs",
       "file": "@angular_common_http.js",
-      "fileHash": "39c3a36e",
+      "fileHash": "537689fe",
       "needsInterop": false
     },
     "@angular/core": {
       "src": "../../../../../../../node_modules/@angular/core/fesm2022/core.mjs",
       "file": "@angular_core.js",
-      "fileHash": "bcc6b386",
+      "fileHash": "8b0e4970",
       "needsInterop": false
     },
     "@angular/core/rxjs-interop": {
       "src": "../../../../../../../node_modules/@angular/core/fesm2022/rxjs-interop.mjs",
       "file": "@angular_core_rxjs-interop.js",
-      "fileHash": "010c8193",
+      "fileHash": "f17cf3cc",
       "needsInterop": false
     },
     "@angular/forms": {
       "src": "../../../../../../../node_modules/@angular/forms/fesm2022/forms.mjs",
       "file": "@angular_forms.js",
-      "fileHash": "0dbdc428",
+      "fileHash": "417c4a31",
       "needsInterop": false
     },
     "@angular/platform-browser": {
       "src": "../../../../../../../node_modules/@angular/platform-browser/fesm2022/platform-browser.mjs",
       "file": "@angular_platform-browser.js",
-      "fileHash": "e96c1b14",
+      "fileHash": "74060faf",
       "needsInterop": false
     },
     "@angular/router": {
       "src": "../../../../../../../node_modules/@angular/router/fesm2022/router.mjs",
       "file": "@angular_router.js",
-      "fileHash": "afd0c9f5",
+      "fileHash": "3e524eb8",
       "needsInterop": false
     },
     "marked": {
       "src": "../../../../../../../node_modules/marked/lib/marked.esm.js",
       "file": "marked.js",
-      "fileHash": "c7b06184",
+      "fileHash": "92f46ec2",
       "needsInterop": false
     },
     "rxjs": {
       "src": "../../../../../../../node_modules/rxjs/dist/esm/index.js",
       "file": "rxjs.js",
-      "fileHash": "399392dd",
+      "fileHash": "c6ba9379",
       "needsInterop": false
     }
   },

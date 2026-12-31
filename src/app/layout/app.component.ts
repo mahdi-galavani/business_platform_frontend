@@ -5,7 +5,7 @@ import { filter } from 'rxjs';
 import { IconComponent } from '../shared/ui/icon.component';
 import { CartDrawerComponent } from '../shared/ui/cart-drawer.component';
 import { ToastHostComponent } from '../shared/ui/toast-host.component';
-import { groups, linkFor } from './navigation';
+import { canSeeItem, groups, linkFor } from './navigation';
 import { AuthSession } from '../core/auth';
 import { ThemeService } from '../core/theme.service';
 import { formatJalaliLong, todayJalali } from '../shared/date/jalali';
@@ -33,12 +33,18 @@ export class AppComponent {
   });
   readonly isLoginRoute = computed(() => this.cleanPath().startsWith('/login'));
 
-  readonly visibleGroups = computed(() => groups
-    .map(group => ({
-      label: group.label,
-      items: group.items.filter(item => !item.permission || this.auth.hasPermission(item.permission))
-    }))
-    .filter(group => group.items.length > 0));
+  readonly visibleGroups = computed(() => {
+    const permissions = this.auth.permissions();
+    const modules = this.auth.modules();
+    return groups
+      .map(group => ({
+        label: group.label,
+        items: group.items.filter(item => canSeeItem(item, permissions, modules))
+      }))
+      .filter(group => group.items.length > 0);
+  });
+  readonly canViewBranding = computed(() => this.auth.hasAnyPermission(['tenant.profile.read', 'tenant.profile.update']));
+  readonly canManageModules = computed(() => this.auth.hasAnyPermission(['tenant.module.read', 'tenant.module.manage']));
   readonly linkFor = linkFor;
   readonly drawer = signal(false);
   readonly searchOpen = signal(false);
@@ -52,6 +58,7 @@ export class AppComponent {
   readonly title = computed(() => {
     const p = this.cleanPath();
     if (p.startsWith('/learning-room/')) return 'اتاق یادگیری';
+    if (p === '/access') return 'نقش‌ها و دسترسی‌ها';
     if (p === '/settings/themes') return 'ظاهر و تم‌ها';
     if (p === '/account') return 'حساب کاربری';
     return this.all.find(x => linkFor(x.key) === p)?.label ?? 'میزکار مدیریت';

@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, input, signal, untracked } from '@
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PlatformApi, Row, errorMessage } from '../../core/api';
+import { AuthSession } from '../../core/auth';
 import { ThemeService } from '../../core/theme.service';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ThemeStudioComponent } from './theme-studio.component';
@@ -21,30 +22,34 @@ type SettingsTab = 'appearance' | 'branding' | 'modules';
     </div>
 
     <div class="tabs" role="tablist" aria-label="بخش‌های تنظیمات">
-      <button
-        type="button"
-        role="tab"
-        [attr.aria-selected]="activeTab() === 'appearance'"
-        [class.selected]="activeTab() === 'appearance'"
-        (click)="activeTab.set('appearance')">
-        ظاهر و تم‌ها
-      </button>
-      <button
-        type="button"
-        role="tab"
-        [attr.aria-selected]="activeTab() === 'branding'"
-        [class.selected]="activeTab() === 'branding'"
-        (click)="activeTab.set('branding')">
-        مشخصات سازمان
-      </button>
-      <button
-        type="button"
-        role="tab"
-        [attr.aria-selected]="activeTab() === 'modules'"
-        [class.selected]="activeTab() === 'modules'"
-        (click)="activeTab.set('modules')">
-        ماژول‌های کسب‌وکار
-      </button>
+      @if (canViewBranding()) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeTab() === 'appearance'"
+          [class.selected]="activeTab() === 'appearance'"
+          (click)="activeTab.set('appearance')">
+          ظاهر و تم‌ها
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeTab() === 'branding'"
+          [class.selected]="activeTab() === 'branding'"
+          (click)="activeTab.set('branding')">
+          مشخصات سازمان
+        </button>
+      }
+      @if (canManageModules()) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="activeTab() === 'modules'"
+          [class.selected]="activeTab() === 'modules'"
+          (click)="activeTab.set('modules')">
+          ماژول‌های کسب‌وکار
+        </button>
+      }
     </div>
 
     @if (activeTab() === 'appearance') {
@@ -55,7 +60,7 @@ type SettingsTab = 'appearance' | 'branding' | 'modules';
         @if (modulesMessage()) { <div class="success" role="status">{{ modulesMessage() }}</div> }
         <p class="muted">
           هر کسب‌وکار می‌تواند فقط بخش‌های موردنیاز خود مانند فروشگاه، آکادمی یا مدیریت محتوا را فعال نگه دارد.
-          غیرفعال‌سازی ماژول‌های اصلی محدود است و تغییر وضعیت نیازمند تأیید دومرحله‌ای (MFA) است.
+          غیرفعال‌سازی ماژول‌های اصلی محدود است و منوها و دسترسی‌های کاربران بلافاصله با وضعیت ماژول‌ها همگام می‌شوند.
         </p>
         <div class="table-wrap">
           <table>
@@ -65,7 +70,10 @@ type SettingsTab = 'appearance' | 'branding' | 'modules';
             <tbody>
               @for (m of modules(); track m['key']) {
                 <tr>
-                  <td>{{ moduleLabel(m['key']) }}</td>
+                  <td>
+                    {{ moduleLabel(m['key']) }}
+                    @if (m['description']) { <small class="muted" dir="ltr">{{ m['description'] }}</small> }
+                  </td>
                   <td class="id-cell" dir="ltr">{{ m['key'] }}</td>
                   <td dir="ltr">{{ m['contractVersion'] }}</td>
                   <td>{{ m['status'] === 'ACTIVE' ? 'قابل استفاده' : 'غیرفعال' }}</td>
@@ -130,6 +138,12 @@ export class SettingsComponent {
   readonly tab = input<string>();
   private readonly api = inject(PlatformApi);
   private readonly theme = inject(ThemeService);
+  private readonly auth = inject(AuthSession);
+
+  readonly canViewBranding = computed(() =>
+    this.auth.hasAnyPermission(['tenant.profile.read', 'tenant.profile.update']));
+  readonly canManageModules = computed(() =>
+    this.auth.hasAnyPermission(['tenant.module.read', 'tenant.module.manage']));
 
   readonly activeTab = signal<SettingsTab>('branding');
   form: Record<string, string> = {};
@@ -192,14 +206,18 @@ export class SettingsComponent {
     effect(() => {
       const t = this.tab();
       untracked(() => {
-        const next: SettingsTab = t === 'appearance' ? 'appearance' : t === 'modules' ? 'modules' : 'branding';
+        let next: SettingsTab = t === 'appearance' ? 'appearance' : t === 'modules' ? 'modules' : 'branding';
+        if (next === 'modules' && !this.canManageModules()) next = this.canViewBranding() ? 'branding' : 'modules';
+        if (next !== 'modules' && !this.canViewBranding()) next = 'modules';
         this.activeTab.set(next);
         if (next === 'modules' && this.modules().length === 0) {
           this.loadModules();
         }
+        if (next !== 'modules' && next !== 'appearance') {
+          this.load();
+        }
       });
     });
-    this.load();
   }
 
   moduleLabel(key: unknown): string {
@@ -237,6 +255,8 @@ export class SettingsComponent {
         );
         this.modulesMessage.set(`وضعیت ماژول «${this.moduleLabel(key)}» به‌روزرسانی شد.`);
         this.moduleBusyKey.set('');
+        // مجوزها و منوهای نشست جاری به ماژول‌های فعال وابسته‌اند؛ بلافاصله بازخوانی می‌کنیم.
+        this.auth.loadCurrentUser(true).subscribe({error: () => { /* منوها در درخواست بعدی همگام می‌شوند */ }});
       },
       error: e => {
         this.modulesError.set(errorMessage(e));

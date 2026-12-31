@@ -32,14 +32,26 @@
         }
         <div class="nav-group">
           <div class="nav-label">طراحی و وب‌سایت</div>
-          <a
-            class="nav-item"
-            [class.active]="cleanPath() === '/settings/themes'"
-            routerLink="/settings/themes"
-            (click)="drawer.set(false)">
-            <app-icon name="palette"/>
-            <span>ظاهر و تم‌ها</span>
-          </a>
+          @if (canViewBranding()) {
+            <a
+              class="nav-item"
+              [class.active]="cleanPath() === '/settings/themes'"
+              routerLink="/settings/themes"
+              (click)="drawer.set(false)">
+              <app-icon name="palette"/>
+              <span>ظاهر و تم‌ها</span>
+            </a>
+          }
+          @if (canManageModules()) {
+            <a
+              class="nav-item"
+              [class.active]="cleanPath() === '/settings/modules'"
+              routerLink="/settings/modules"
+              (click)="drawer.set(false)">
+              <app-icon name="layers"/>
+              <span>ماژول‌های کسب‌وکار</span>
+            </a>
+          }
           <a class="nav-item" routerLink="/" (click)="drawer.set(false)">
             <app-icon name="external"/>
             <span>مشاهده وب‌سایت</span>
@@ -87,7 +99,9 @@
 
       <footer class="page-footer">
         <span>پلتفرم فندق · آکادمی، فروشگاه و مدیریت یکپارچه</span>
-        <a routerLink="/settings/themes">مدیریت تم و ظاهر</a>
+        @if (canViewBranding()) {
+          <a routerLink="/settings/themes">مدیریت تم و ظاهر</a>
+        }
       </footer>
     </div>
   </div>
