@@ -423,10 +423,10 @@ export class SiteComponent {
         this.api.publicSite(slug).subscribe({
           next: r => {
             if (request !== this.request) return;
+            const name = String(r['displayName'] ?? this.siteConfig.brand().name);
             this.site.set(r);
             this.siteConfig.applyPublicSite(r);
             this.theme.syncFromBranding(r);
-            const name = String(r['displayName'] ?? 'فندق');
             this.title.setTitle(`${name} | آکادمی و فروشگاه شیرینی‌پزی`);
             this.meta.updateTag({
               name: 'description',
@@ -435,7 +435,7 @@ export class SiteComponent {
           },
           error: () => {
             if (request !== this.request) return;
-            this.title.setTitle('فندق | آکادمی و فروشگاه شیرینی‌پزی');
+            this.title.setTitle(`${this.siteConfig.brand().name} | آکادمی و فروشگاه شیرینی‌پزی`);
           }
         });
 

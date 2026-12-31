@@ -1,25 +1,27 @@
-<div class="page-heading">
-  <span class="large-icon"><app-icon name="shield"/></span>
-  <div>
-    <span class="eyebrow">مدیریت دسترسی</span>
-    <h1>مدیریت کاربران</h1>
-    <p>کاربران سازمان را ایجاد و ویرایش کنید، نقش‌ها را تعیین کنید و دسترسی کاربران را حذف کنید.</p>
+<header class="ui-page-header">
+  <div class="ui-page-header-copy">
+    <span class="ui-page-kicker">مدیریت دسترسی</span>
+    <div class="ui-page-title-row">
+      <span class="ui-page-icon" aria-hidden="true"><app-icon name="shield"/></span>
+      <h1 class="ui-page-title">مدیریت کاربران</h1>
+    </div>
+    <p class="ui-page-desc">کاربران سازمان را ایجاد و ویرایش کنید، نقش‌ها را تعیین کنید و دسترسی کاربران را حذف کنید.</p>
   </div>
-</div>
+  <div class="ui-page-actions">
+    <button type="button" class="quiet-btn" (click)="load()" [disabled]="loading()">
+      <app-icon name="refresh"/> به‌روزرسانی
+    </button>
+    <button type="button" class="primary-btn" (click)="openCreate()">
+      <app-icon name="plus"/> کاربر جدید
+    </button>
+  </div>
+</header>
 
 <section class="panel">
   <div class="panel-heading">
     <div>
       <h2>کاربران سازمان</h2>
       <p class="muted">فهرست حساب‌هایی که به این سازمان دسترسی دارند.</p>
-    </div>
-    <div class="button-row">
-      <button type="button" class="quiet-btn" (click)="load()" [disabled]="loading()">
-        <app-icon name="refresh"/> به‌روزرسانی
-      </button>
-      <button type="button" class="primary-btn" (click)="openCreate()">
-        <app-icon name="plus"/> کاربر جدید
-      </button>
     </div>
   </div>
 

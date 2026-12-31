@@ -1,11 +1,21 @@
-<div class="page-heading">
-  <span class="large-icon"><app-icon name="lock"/></span>
-  <div>
-    <span class="eyebrow">مدیریت دسترسی‌ها</span>
-    <h1>نقش‌ها و دسترسی‌ها</h1>
-    <p>فهرست کامل دسترسی‌های سامانه، ساخت و ویرایش نقش‌ها و تخصیص یا گرفتن نقش‌ها از کاربران سازمان.</p>
+<header class="ui-page-header">
+  <div class="ui-page-header-copy">
+    <span class="ui-page-kicker">مدیریت دسترسی‌ها</span>
+    <div class="ui-page-title-row">
+      <span class="ui-page-icon" aria-hidden="true"><app-icon name="lock"/></span>
+      <h1 class="ui-page-title">نقش‌ها و دسترسی‌ها</h1>
+    </div>
+    <p class="ui-page-desc">فهرست کامل دسترسی‌های سامانه، ساخت و ویرایش نقش‌ها و تخصیص یا گرفتن نقش‌ها از کاربران سازمان.</p>
   </div>
-</div>
+  <div class="ui-page-actions">
+    <button type="button" class="quiet-btn" (click)="load()" [disabled]="loading()">
+      <app-icon name="refresh"/> به‌روزرسانی
+    </button>
+    <button type="button" class="primary-btn" (click)="openCreateRole()">
+      <app-icon name="plus"/> نقش جدید
+    </button>
+  </div>
+</header>
 
 @if (error()) { <div class="notice" role="alert">{{ error() }}</div> }
 @if (message()) { <div class="success" role="status">{{ message() }}</div> }
@@ -15,14 +25,6 @@
     <div>
       <h2>نقش‌های سازمان</h2>
       <p class="muted">نقش‌ها مجموعه‌ای از دسترسی‌ها هستند و از بخش کاربران به اعضای سازمان تخصیص داده می‌شوند.</p>
-    </div>
-    <div class="button-row">
-      <button type="button" class="quiet-btn" (click)="load()" [disabled]="loading()">
-        <app-icon name="refresh"/> به‌روزرسانی
-      </button>
-      <button type="button" class="primary-btn" (click)="openCreateRole()">
-        <app-icon name="plus"/> نقش جدید
-      </button>
     </div>
   </div>
 

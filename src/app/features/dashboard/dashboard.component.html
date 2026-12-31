@@ -1,6 +1,6 @@
 <section class="hero">
   <div class="hero-copy">
-    <span class="eyebrow light">نمای کلی پلتفرم فندق</span>
+    <span class="eyebrow light">نمای کلی پلتفرم {{ siteConfig.brand().name }}</span>
     <h1>میزکار کسب‌وکار</h1>
     <p>فروش، آکادمی، انبار، امور مالی و ظاهر وب‌سایت را از یک فضای یکپارچه و آرام مدیریت کنید.</p>
     <div class="hero-action-row">
@@ -44,15 +44,19 @@
   }
 
   <div class="metric-grid">
-    @for (metric of metrics(); track metric.label) {
-      <article class="metric-card">
-        <span class="tile-icon" [class]="'tile-icon ' + metric.tone">
-          <app-icon [name]="metric.icon"/>
-        </span>
-        <span class="metric-label">{{ metric.label }}</span>
-        <strong class="metric-value tabular">{{ loading() ? '…' : number(metric.value) }}</strong>
-        <small>۳۰ روز اخیر</small>
-      </article>
+    @if (loading() && !report()) {
+      @for (n of [1, 2, 3, 4]; track n) {
+        <app-skeleton variant="card"/>
+      }
+    } @else {
+      @for (metric of metrics(); track metric.label) {
+        <app-stat-card
+          [label]="metric.label"
+          [value]="loading() ? '…' : number(metric.value)"
+          [icon]="metric.icon"
+          [tone]="metric.tone"
+          hint="۳۰ روز اخیر"/>
+      }
     }
   </div>
 }

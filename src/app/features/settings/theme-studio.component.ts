@@ -13,6 +13,7 @@ import {
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ToastService } from '../../shared/ui/toast.service';
 import { PlatformApi } from '../../core/api';
+import { SiteConfigService } from '../../domain/site.config';
 
 interface TokenEditorItem {
   key: keyof ThemeTokens;
@@ -249,7 +250,7 @@ interface TokenEditorItem {
               <div class="ts-mini-site" [style]="publishedVars()" [attr.data-button-style]="theme.published().buttonStyle">
                 <span class="ts-mini-caption">نسخه منتشرشده فعلی</span>
                 <div class="ts-mini-nav">
-                  <strong>فندق</strong>
+                  <strong>{{ siteConfig.brand().name }}</strong>
                   <span>آکادمی · فروشگاه</span>
                 </div>
                 <div class="ts-mini-hero">
@@ -272,7 +273,7 @@ interface TokenEditorItem {
                 <span class="ts-mini-caption is-draft">پیش‌نویس انتخاب‌شده</span>
               }
               <div class="ts-mini-nav">
-                <strong>فندق</strong>
+                <strong>{{ siteConfig.brand().name }}</strong>
                 <span>آکادمی · فروشگاه</span>
               </div>
               <div class="ts-mini-hero">
@@ -310,6 +311,7 @@ export class ThemeStudioComponent {
   readonly theme = inject(ThemeService);
   private readonly toast = inject(ToastService);
   private readonly api = inject(PlatformApi);
+  readonly siteConfig = inject(SiteConfigService);
   readonly publishedChange = output<void>();
 
   readonly compareMode = signal(false);

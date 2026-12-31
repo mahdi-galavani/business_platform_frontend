@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
@@ -8,6 +8,7 @@ import { ToastHostComponent } from '../shared/ui/toast-host.component';
 import { canSeeItem, groups, linkFor } from './navigation';
 import { AuthSession } from '../core/auth';
 import { ThemeService } from '../core/theme.service';
+import { SiteConfigService } from '../domain/site.config';
 import { formatJalaliLong, todayJalali } from '../shared/date/jalali';
 
 @Component({
@@ -19,6 +20,7 @@ export class AppComponent {
   private readonly router = inject(Router);
   readonly auth = inject(AuthSession);
   readonly theme = inject(ThemeService);
+  readonly siteConfig = inject(SiteConfigService);
 
   private readonly events = toSignal(
     this.router.events.pipe(filter(e => e instanceof NavigationEnd)),
@@ -51,9 +53,15 @@ export class AppComponent {
   readonly canManageModules = computed(() => this.auth.hasAnyPermission(['tenant.module.read', 'tenant.module.manage']));
   readonly linkFor = linkFor;
   readonly drawer = signal(false);
+  readonly sidebarCollapsed = signal(this.readSidebarCollapsed());
   readonly searchOpen = signal(false);
   readonly query = signal('');
   readonly all = groups.flatMap(g => g.items);
+
+  readonly isDarkDashboard = computed(() => {
+    const mode = this.theme.userPrefs().mode;
+    return mode === 'dark' || (mode === 'inherit' && this.theme.activeConfig().mode === 'dark');
+  });
 
   readonly matches = computed(() =>
     this.visibleGroups().flatMap(g => g.items).filter(x => x.label.includes(this.query().trim()))
@@ -87,6 +95,42 @@ export class AppComponent {
     this.searchOpen.set(false);
     this.query.set('');
     void this.router.navigateByUrl(linkFor(key));
+  }
+
+  toggleSidebarCollapse(): void {
+    const next = !this.sidebarCollapsed();
+    this.sidebarCollapsed.set(next);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('fandogh.sidebar.collapsed', next ? '1' : '0');
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  toggleDashboardMode(): void {
+    const next = this.isDarkDashboard() ? 'light' : 'dark';
+    this.theme.updateUserPrefs({ mode: next });
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      if (this.isPublicRoute() || this.isLoginRoute()) return;
+      event.preventDefault();
+      this.searchOpen.set(!this.searchOpen());
+    } else if (event.key === 'Escape' && this.searchOpen()) {
+      this.searchOpen.set(false);
+    }
+  }
+
+  private readSidebarCollapsed(): boolean {
+    try {
+      return typeof localStorage !== 'undefined' && localStorage.getItem('fandogh.sidebar.collapsed') === '1';
+    } catch {
+      return false;
+    }
   }
 
   readonly date = formatJalaliLong(todayJalali(), true);

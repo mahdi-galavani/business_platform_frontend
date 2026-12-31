@@ -5,21 +5,24 @@ import { PlatformApi, Row, errorMessage } from '../../core/api';
 import { AuthSession } from '../../core/auth';
 import { ThemeService } from '../../core/theme.service';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { StatusIndicatorComponent } from '../../shared/ui/status-indicator/status-indicator.component';
 import { ThemeStudioComponent } from './theme-studio.component';
 
 type SettingsTab = 'appearance' | 'branding' | 'modules';
 
 @Component({
-  imports: [FormsModule, RouterLink, IconComponent, ThemeStudioComponent],
+  imports: [FormsModule, RouterLink, IconComponent, StatusIndicatorComponent, ThemeStudioComponent],
   template: `
-    <div class="page-heading">
-      <span class="large-icon"><app-icon [name]="heading().icon"/></span>
-      <div>
-        <span class="eyebrow">تنظیمات سازمان</span>
-        <h1>{{ heading().title }}</h1>
-        <p>{{ heading().desc }}</p>
+    <header class="ui-page-header">
+      <div class="ui-page-header-copy">
+        <span class="ui-page-kicker">تنظیمات سازمان</span>
+        <div class="ui-page-title-row">
+          <span class="ui-page-icon" aria-hidden="true"><app-icon [name]="heading().icon"/></span>
+          <h1 class="ui-page-title">{{ heading().title }}</h1>
+        </div>
+        <p class="ui-page-desc">{{ heading().desc }}</p>
       </div>
-    </div>
+    </header>
 
     <div class="tabs" role="tablist" aria-label="بخش‌های تنظیمات">
       @if (canViewBranding()) {
@@ -76,7 +79,11 @@ type SettingsTab = 'appearance' | 'branding' | 'modules';
                   </td>
                   <td class="id-cell" dir="ltr">{{ m['key'] }}</td>
                   <td dir="ltr">{{ m['contractVersion'] }}</td>
-                  <td>{{ m['status'] === 'ACTIVE' ? 'قابل استفاده' : 'غیرفعال' }}</td>
+                  <td>
+                    <app-status-indicator
+                      [label]="m['status'] === 'ACTIVE' ? (m['enabled'] ? 'فعال' : 'غیرفعال‌شده') : 'غیرفعال'"
+                      [tone]="m['status'] === 'ACTIVE' ? (m['enabled'] ? 'success' : 'warning') : 'danger'"/>
+                  </td>
                   <td>
                     <button
                       type="button"

@@ -1,11 +1,31 @@
-<div class="page-heading"><span class="large-icon"><app-icon name="book"/></span>
-  <div><span class="eyebrow">فضای آموزشی</span><h1>{{ display(data()?.['title']) }}</h1>
-    <p>{{ enrollmentId() ? display(data()?.['studentName']) : 'نمای کلاس و فهرست هنرجویان' }}</p></div>
-</div>
-<div class="button-row room-actions">
-  <a class="quiet-btn" routerLink="/workspace/academy">بازگشت به آکادمی</a>
-  @if (enrollmentId()) { <a class="quiet-btn" [routerLink]="['/learning-room', classId()]">نمای کلاس</a> }
-  <button class="quiet-btn" (click)="load()" [disabled]="busy()"><app-icon name="refresh"/> به‌روزرسانی</button>
+@if (customer()) {
+  <header class="cl-bar" dir="rtl">
+    <a class="fd-wordmark" routerLink="/account">
+      <span class="fd-wordmark-dot" aria-hidden="true">{{ siteConfig.brand().shortMark }}</span>
+      <span>آکادمی {{ siteConfig.brand().name }}</span>
+    </a>
+    <a class="quiet-btn" routerLink="/account">
+      <app-icon name="arrowRight"/> بازگشت به حساب کاربری
+    </a>
+  </header>
+}
+<div [class.cl-wrap]="customer()" [attr.dir]="customer() ? 'rtl' : null">
+<div class="ui-page-header">
+  <div class="ui-page-header-copy">
+    <span class="ui-page-kicker">فضای آموزشی</span>
+    <div class="ui-page-title-row">
+      <span class="ui-page-icon"><app-icon name="book"/></span>
+      <h1 class="ui-page-title">{{ display(data()?.['title']) }}</h1>
+    </div>
+    <p class="ui-page-desc">{{ enrollmentId() ? display(data()?.['studentName']) : 'نمای کلاس و فهرست هنرجویان' }}</p>
+  </div>
+  <div class="ui-page-actions">
+    @if (!customer()) {
+      <a class="quiet-btn" routerLink="/workspace/academy">بازگشت به آکادمی</a>
+      @if (enrollmentId()) { <a class="quiet-btn" [routerLink]="['/learning-room', classId()]">نمای کلاس</a> }
+    }
+    <button type="button" class="quiet-btn" (click)="load()" [disabled]="busy()"><app-icon name="refresh"/> به‌روزرسانی</button>
+  </div>
 </div>
 @if (error()) { <div class="notice" role="alert">{{ error() }}</div> }
 @if (message()) { <div class="success" role="status">{{ message() }}</div> }
@@ -68,3 +88,4 @@
     }
   }
 }
+</div>

@@ -5,6 +5,7 @@ import { switchMap } from 'rxjs';
 import { AuthSession, landingRouteFor, safeReturnTarget } from '../../core/auth';
 import { errorMessage } from '../../core/api';
 import { HERO_IMAGE } from '../../core/fandogh-catalog';
+import { SiteConfigService } from '../../domain/site.config';
 import { IconComponent } from '../../shared/ui/icon.component';
 
 @Component({
@@ -15,17 +16,17 @@ import { IconComponent } from '../../shared/ui/icon.component';
       <div class="login-split">
         <section class="login-panel" aria-labelledby="login-heading">
           <div class="login-panel-inner">
-            <a class="login-brand" routerLink="/" aria-label="بازگشت به صفحه اصلی فندق">
-              <span class="login-mark" aria-hidden="true">ف</span>
+            <a class="login-brand" routerLink="/" [attr.aria-label]="'بازگشت به صفحه اصلی ' + siteConfig.brand().name">
+              <span class="login-mark" aria-hidden="true">{{ siteConfig.brand().shortMark }}</span>
               <span>
-                <strong>فندق</strong>
-                <small>آکادمی و فروشگاه شیرینی‌پزی</small>
+                <strong>{{ siteConfig.brand().name }}</strong>
+                <small>{{ siteConfig.brand().tagline }}</small>
               </span>
             </a>
 
             <div class="login-head">
               <span class="login-kicker">حساب کاربری</span>
-              <h1 id="login-heading">ورود به فندق</h1>
+              <h1 id="login-heading">ورود به {{ siteConfig.brand().name }}</h1>
               <p class="login-intro">
                 برای مشاهده سفارش‌ها، دوره‌های آموزشی یا ورود به میزکار مدیریت، اطلاعات حساب خود را وارد کنید.
               </p>
@@ -110,7 +111,7 @@ import { IconComponent } from '../../shared/ui/icon.component';
           <img [src]="heroImage" alt="" referrerpolicy="no-referrer">
           <div class="login-visual-scrim"></div>
           <div class="login-visual-copy">
-            <span class="login-visual-label">آکادمی و فروشگاه فندق</span>
+            <span class="login-visual-label">{{ siteConfig.brand().name }}</span>
             <h2>هنر پخت معاصر، از مواد اصیل تا میز کار شما.</h2>
             <p>آموزش‌های تخصصی، ابزارهای دقیق و سفارش‌هایتان در یک فضای آرام و یکپارچه.</p>
           </div>
@@ -123,6 +124,7 @@ export class LoginComponent {
   private readonly auth = inject(AuthSession);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  readonly siteConfig = inject(SiteConfigService);
 
   readonly heroImage = HERO_IMAGE;
   username = '';

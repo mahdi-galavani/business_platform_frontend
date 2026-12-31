@@ -1,7 +1,13 @@
-<div class="page-heading">
-  <span class="large-icon"><app-icon name="chart"/></span>
-  <div><span class="eyebrow">تحلیل کسب‌وکار</span><h1>گزارش‌های عملیاتی</h1><p>خلاصه حوزه‌ها در بازه انتخاب‌شده و تصویر وضعیت جاری.</p></div>
-</div>
+<header class="ui-page-header">
+  <div class="ui-page-header-copy">
+    <span class="ui-page-kicker">تحلیل کسب‌وکار</span>
+    <div class="ui-page-title-row">
+      <span class="ui-page-icon" aria-hidden="true"><app-icon name="chart"/></span>
+      <h1 class="ui-page-title">گزارش‌های عملیاتی</h1>
+    </div>
+    <p class="ui-page-desc">خلاصه حوزه‌ها در بازه انتخاب‌شده و تصویر وضعیت جاری.</p>
+  </div>
+</header>
 <section class="panel">
   <form class="filter-form" (ngSubmit)="load()">
     <div class="jdp-field">

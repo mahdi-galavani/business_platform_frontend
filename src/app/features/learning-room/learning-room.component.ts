@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { PlatformApi, Row, errorMessage } from '../../core/api';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { MarkdownComponent } from '../../shared/ui/markdown.component';
+import { SiteConfigService } from '../../domain/site.config';
 import { display } from '../../shared/formatting/labels';
 
 @Component({
@@ -15,6 +16,7 @@ export class LearningRoomComponent {
   enrollmentId = input<string>();
   customer = input(false);
   private api = inject(PlatformApi);
+  readonly siteConfig = inject(SiteConfigService);
   data = signal<Row | null>(null);
   report = signal<Row | null>(null);
   error = signal('');

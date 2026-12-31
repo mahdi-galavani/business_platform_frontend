@@ -5,13 +5,13 @@
     @if (drawer()) {
       <button type="button" class="scrim" aria-label="بستن منو" (click)="drawer.set(false)"></button>
     }
-    <aside class="sidebar" [class.open]="drawer()">
+    <aside class="sidebar" [class.open]="drawer()" [class.is-collapsed]="sidebarCollapsed()">
       <a class="brand" routerLink="/admin" (click)="drawer.set(false)">
-        <span class="brand-mark" aria-hidden="true">ف</span>
-        <span>
-          <strong>فندق</strong>
+        <span class="brand-mark" aria-hidden="true">{{ siteConfig.brand().shortMark }}</span>
+        <div>
+          <strong>{{ siteConfig.brand().name }}</strong>
           <small>میزکار مدیریت</small>
-        </span>
+        </div>
       </a>
       <nav aria-label="ناوبری داشبورد">
         @for (group of visibleGroups(); track group.label) {
@@ -59,11 +59,11 @@
         </div>
       </nav>
       <div class="sidebar-foot">
-        <span class="foot-mark" aria-hidden="true">ف</span>
-        <span>
-          پلتفرم فندق
-          <small>آکادمی و فروشگاه</small>
-        </span>
+        <span class="foot-mark" aria-hidden="true">{{ siteConfig.brand().shortMark }}</span>
+        <div>
+          پلتفرم {{ siteConfig.brand().name }}
+          <small>{{ siteConfig.brand().tagline }}</small>
+        </div>
       </div>
     </aside>
 
@@ -73,6 +73,14 @@
           <button type="button" class="icon-btn mobile-menu" aria-label="باز کردن منو" (click)="drawer.set(true)">
             <app-icon name="menu"/>
           </button>
+          <button
+            type="button"
+            class="sidebar-collapse-btn"
+            [attr.aria-label]="sidebarCollapsed() ? 'باز کردن نوار کناری' : 'جمع کردن نوار کناری'"
+            [attr.aria-pressed]="sidebarCollapsed()"
+            (click)="toggleSidebarCollapse()">
+            <app-icon name="panelRight"/>
+          </button>
           <span class="crumb">میزکار</span>
           <app-icon class="crumb-arrow" name="chevron"/>
           <strong>{{ title() }}</strong>
@@ -81,6 +89,15 @@
           <button type="button" class="search-trigger" (click)="searchOpen.set(true)">
             <app-icon name="search"/>
             <span>جست‌وجوی بخش‌ها</span>
+            <kbd class="search-kbd" aria-hidden="true">Ctrl+K</kbd>
+          </button>
+          <button
+            type="button"
+            class="icon-btn"
+            [attr.aria-label]="isDarkDashboard() ? 'تغییر به حالت روشن' : 'تغییر به حالت تیره'"
+            [title]="isDarkDashboard() ? 'حالت روشن داشبورد' : 'حالت تیره داشبورد'"
+            (click)="toggleDashboardMode()">
+            <app-icon [name]="isDarkDashboard() ? 'sun' : 'moon'"/>
           </button>
           <span class="date-chip tabular">
             <app-icon name="calendar"/>
@@ -98,7 +115,7 @@
       </main>
 
       <footer class="page-footer">
-        <span>پلتفرم فندق · آکادمی، فروشگاه و مدیریت یکپارچه</span>
+        <span>پلتفرم {{ siteConfig.brand().name }} · {{ siteConfig.brand().tagline }}</span>
         @if (canViewBranding()) {
           <a routerLink="/settings/themes">مدیریت تم و ظاهر</a>
         }

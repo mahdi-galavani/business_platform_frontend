@@ -10,6 +10,8 @@ import { SiteConfigService } from '../../domain/site.config';
 import { PortalHeaderComponent } from '../../shared/ui/portal-header.component';
 import { PortalFooterComponent } from '../../shared/ui/portal-footer.component';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
+import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton.component';
 import { CourseCardComponent } from '../courses/components/course-card.component';
 import { CourseDetailModalComponent } from '../courses/components/course-detail-modal.component';
 
@@ -19,18 +21,20 @@ import { CourseDetailModalComponent } from '../courses/components/course-detail-
     PortalHeaderComponent,
     PortalFooterComponent,
     IconComponent,
+    EmptyStateComponent,
+    SkeletonComponent,
     CourseCardComponent,
     CourseDetailModalComponent
   ],
   template: `
     <div class="fd-page" dir="rtl">
-      <app-portal-header [slug]="slug()" [brandName]="siteName() || 'فندق'" active="courses"/>
+      <app-portal-header [slug]="slug()" [brandName]="brandLabel()" active="courses"/>
 
       <main class="fd-container fd-catalog-shell">
         @if (academyEnabled()) {
         <header class="fd-catalog-head">
           <div>
-            <span class="fd-kicker">آکادمی {{ siteName() || 'فندق' }}</span>
+            <span class="fd-kicker">آکادمی {{ brandLabel() }}</span>
             <h1>دوره‌های تخصصی شیرینی‌پزی و نانوایی</h1>
             <p class="fd-muted-text">
               مسیر یادگیری ساختارمند با تمرکز بر تکنیک، علم مواد و تجربه کارگاهی واقعی.
@@ -112,17 +116,25 @@ import { CourseDetailModalComponent } from '../courses/components/course-detail-
         </div>
 
         <section class="fd-course-grid" aria-label="فهرست دوره‌ها">
-          @for (course of filtered(); track course.id) {
-            <app-course-card [course]="course" (open)="selected.set($event)"/>
-          } @empty {
-            <div class="fd-empty-box">
-              <app-icon name="book"/>
-              <h3>دوره‌ای با این فیلتر یافت نشد</h3>
-              <p>سطح یا دسته‌بندی دیگری را انتخاب کنید.</p>
-              <button type="button" class="fd-btn fd-btn-secondary" (click)="resetFilters()">
-                نمایش همه دوره‌ها
-              </button>
-            </div>
+          @if (loading()) {
+            @for (n of [1, 2, 3, 4]; track n) {
+              <app-skeleton variant="card" height="310px"/>
+            }
+          } @else {
+            @for (course of filtered(); track course.id) {
+              <app-course-card [course]="course" (open)="selected.set($event)"/>
+            } @empty {
+              <div class="full-field">
+                <app-empty-state
+                  icon="book"
+                  title="دوره‌ای با این فیلتر یافت نشد"
+                  description="سطح یا دسته‌بندی دیگری را انتخاب کنید.">
+                  <button type="button" class="fd-btn fd-btn-secondary" (click)="resetFilters()">
+                    نمایش همه دوره‌ها
+                  </button>
+                </app-empty-state>
+              </div>
+            }
           }
         </section>
 
@@ -140,12 +152,12 @@ import { CourseDetailModalComponent } from '../courses/components/course-detail-
           </a>
         </section>
         } @else {
-          <section class="ck-empty-state">
-            <app-icon name="book"/>
-            <h2>آکادمی برای این کسب‌وکار فعال نیست</h2>
-            <p class="fd-muted-text">این بخش به‌صورت ماژولار قابل فعال‌سازی است. برای مشاهده سایر بخش‌ها به صفحه اصلی برگردید.</p>
+          <app-empty-state
+            icon="book"
+            title="آکادمی برای این کسب‌وکار فعال نیست"
+            description="این بخش به‌صورت ماژولار قابل فعال‌سازی است. برای مشاهده سایر بخش‌ها به صفحه اصلی برگردید.">
             <a class="fd-btn fd-btn-primary" [routerLink]="['/site', slug()]">بازگشت به صفحه اصلی</a>
-          </section>
+          </app-empty-state>
         }
       </main>
 
@@ -153,7 +165,7 @@ import { CourseDetailModalComponent } from '../courses/components/course-detail-
         <app-course-detail-modal [course]="course" (close)="selected.set(null)"/>
       }
 
-      <app-portal-footer [slug]="slug()" [brandName]="siteName() || 'فندق'"/>
+      <app-portal-footer [slug]="slug()" [brandName]="brandLabel()"/>
     </div>
   `
 })
@@ -183,6 +195,8 @@ export class CoursesComponent {
     };
   });
   readonly siteName = signal('');
+  readonly brandLabel = computed(() => this.siteName() || this.siteConfig.brand().name);
+  readonly loading = signal(true);
   readonly categories = signal<readonly string[]>([]);
   readonly courses = signal<FandoghCourse[]>([]);
   readonly levels = ['مقدماتی', 'متوسط', 'پیشرفته'] as const;
@@ -217,12 +231,14 @@ export class CoursesComponent {
       const slug = this.slug();
       untracked(() => {
         this.theme.setScope(slug);
+        this.loading.set(true);
         this.categories.set([]);
         this.courses.set([]);
         this.storefront.getCourseCategories(slug).subscribe(cats => this.categories.set(cats));
         this.storefront.getCourses(slug).subscribe({
           next: list => {
             this.courses.set(list);
+            this.loading.set(false);
             const qp = this.route.snapshot.queryParamMap;
             const initialQ = qp.get('q');
             const initialCourse = qp.get('course');
@@ -232,12 +248,15 @@ export class CoursesComponent {
               if (found) this.selected.set(found);
             }
           },
-          error: () => this.courses.set([])
+          error: () => {
+            this.courses.set([]);
+            this.loading.set(false);
+          }
         });
 
         this.api.publicSite(slug).subscribe({
           next: site => {
-            const name = String(site['displayName'] ?? 'فندق');
+            const name = String(site['displayName'] ?? this.siteConfig.brand().name);
             this.siteName.set(name);
             this.siteConfig.applyPublicSite(site);
             this.theme.syncFromBranding(site);
@@ -247,7 +266,7 @@ export class CoursesComponent {
               content: `دوره‌های آنلاین و حضوری شیرینی‌پزی و نانوایی در آکادمی ${name}.`
             });
           },
-          error: () => this.title.setTitle('فندق | آکادمی و دوره‌های آموزشی')
+          error: () => this.title.setTitle(`${this.siteConfig.brand().name} | آکادمی و دوره‌های آموزشی`)
         });
       });
     });

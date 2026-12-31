@@ -11,6 +11,8 @@ import { PortalHeaderComponent } from '../../shared/ui/portal-header.component';
 import { PortalFooterComponent } from '../../shared/ui/portal-footer.component';
 import { IconComponent } from '../../shared/ui/icon.component';
 import { ToastService } from '../../shared/ui/toast.service';
+import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
+import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton.component';
 import { ShopFiltersComponent } from '../shop/components/shop-filters.component';
 import { ShopActiveFiltersComponent } from '../shop/components/shop-active-filters.component';
 import { ShopProductCardComponent } from '../shop/components/shop-product-card.component';
@@ -22,6 +24,8 @@ import { ShopProductModalComponent } from '../shop/components/shop-product-modal
     PortalHeaderComponent,
     PortalFooterComponent,
     IconComponent,
+    EmptyStateComponent,
+    SkeletonComponent,
     ShopFiltersComponent,
     ShopActiveFiltersComponent,
     ShopProductCardComponent,
@@ -29,16 +33,16 @@ import { ShopProductModalComponent } from '../shop/components/shop-product-modal
   ],
   template: `
     <div class="fd-page" dir="rtl">
-      <app-portal-header [slug]="slug()" [brandName]="siteName() || 'فندق'" active="shop"/>
+      <app-portal-header [slug]="slug()" [brandName]="brandLabel()" active="shop"/>
 
       <main class="fd-container fd-catalog-shell">
         @if (commerceEnabled()) {
         <header class="fd-catalog-head">
           <div>
-            <span class="fd-kicker">فروشگاه {{ siteName() || 'فندق' }}</span>
+            <span class="fd-kicker">فروشگاه {{ brandLabel() }}</span>
             <h1>مواد اولیه، ابزار و تجهیزات قنادی</h1>
             <p class="fd-muted-text">
-              محصولات تست‌شده در کارگاه آموزشی فندق برای کیفیت پایدار در هر پخت.
+              محصولات تست‌شده در کارگاه آموزشی {{ brandLabel() }} برای کیفیت پایدار در هر پخت.
             </p>
           </div>
           <div class="fd-catalog-meta-stats tabular">
@@ -141,33 +145,41 @@ import { ShopProductModalComponent } from '../shop/components/shop-product-modal
             }
 
             <div class="fd-product-grid">
-              @for (product of filtered(); track product.id) {
-                <app-shop-product-card
-                  [product]="product"
-                  [wishlisted]="cart.isWishlisted(product.id)"
-                  (openDetail)="selected.set($event)"
-                  (quickAdd)="addToCart($event, $event.variants[0] ?? '', 1)"
-                  (toggleWishlist)="toggleWishlist($event)"/>
-              } @empty {
-                <div class="fd-empty-box">
-                  <app-icon name="search"/>
-                  <h3>محصولی با این فیلتر پیدا نشد</h3>
-                  <p>عبارت جست‌وجو یا فیلترهای کناری را تغییر دهید.</p>
-                  <button type="button" class="fd-btn fd-btn-secondary" (click)="resetFilters()">
-                    نمایش همه محصولات
-                  </button>
-                </div>
+              @if (loading()) {
+                @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+                  <app-skeleton variant="card" height="320px"/>
+                }
+              } @else {
+                @for (product of filtered(); track product.id) {
+                  <app-shop-product-card
+                    [product]="product"
+                    [wishlisted]="cart.isWishlisted(product.id)"
+                    (openDetail)="selected.set($event)"
+                    (quickAdd)="addToCart($event, $event.variants[0] ?? '', 1)"
+                    (toggleWishlist)="toggleWishlist($event)"/>
+                } @empty {
+                  <div class="full-field">
+                    <app-empty-state
+                      icon="search"
+                      title="محصولی با این فیلتر پیدا نشد"
+                      description="عبارت جست‌وجو یا فیلترهای کناری را تغییر دهید.">
+                      <button type="button" class="fd-btn fd-btn-secondary" (click)="resetFilters()">
+                        نمایش همه محصولات
+                      </button>
+                    </app-empty-state>
+                  </div>
+                }
               }
             </div>
           </section>
         </div>
         } @else {
-          <section class="ck-empty-state">
-            <app-icon name="box"/>
-            <h2>فروشگاه برای این کسب‌وکار فعال نیست</h2>
-            <p class="fd-muted-text">این بخش به‌صورت ماژولار قابل فعال‌سازی است. برای مشاهده سایر بخش‌ها به صفحه اصلی برگردید.</p>
+          <app-empty-state
+            icon="box"
+            title="فروشگاه برای این کسب‌وکار فعال نیست"
+            description="این بخش به‌صورت ماژولار قابل فعال‌سازی است. برای مشاهده سایر بخش‌ها به صفحه اصلی برگردید.">
             <a class="fd-btn fd-btn-primary" [routerLink]="['/site', slug()]">بازگشت به صفحه اصلی</a>
-          </section>
+          </app-empty-state>
         }
       </main>
 
@@ -181,7 +193,7 @@ import { ShopProductModalComponent } from '../shop/components/shop-product-modal
           (selectRelated)="selected.set($event)"/>
       }
 
-      <app-portal-footer [slug]="slug()" [brandName]="siteName() || 'فندق'"/>
+      <app-portal-footer [slug]="slug()" [brandName]="brandLabel()"/>
     </div>
   `
 })
@@ -199,6 +211,8 @@ export class ShopComponent {
 
   readonly commerceEnabled = computed(() => this.siteConfig.isModuleEnabled('commerce'));
   readonly siteName = signal('');
+  readonly brandLabel = computed(() => this.siteName() || this.siteConfig.brand().name);
+  readonly loading = signal(true);
   readonly categories = signal<readonly string[]>([]);
   readonly products = signal<FandoghProduct[]>([]);
 
@@ -260,12 +274,14 @@ export class ShopComponent {
       const slug = this.slug();
       untracked(() => {
         this.theme.setScope(slug);
+        this.loading.set(true);
         this.categories.set([]);
         this.products.set([]);
         this.storefront.getProductCategories(slug).subscribe(cats => this.categories.set(cats));
         this.storefront.getProducts(slug).subscribe({
           next: list => {
           this.products.set(list);
+          this.loading.set(false);
           const qp = this.route.snapshot.queryParamMap;
           const initialQ = qp.get('q');
           const initialItem = qp.get('item');
@@ -277,12 +293,15 @@ export class ShopComponent {
             if (found) this.selected.set(found);
           }
           },
-          error: () => this.products.set([])
+          error: () => {
+            this.products.set([]);
+            this.loading.set(false);
+          }
         });
 
         this.api.publicSite(slug).subscribe({
           next: site => {
-            const name = String(site['displayName'] ?? 'فندق');
+            const name = String(site['displayName'] ?? this.siteConfig.brand().name);
             this.siteName.set(name);
             this.siteConfig.applyPublicSite(site);
             this.theme.syncFromBranding(site);
@@ -292,7 +311,7 @@ export class ShopComponent {
               content: `مواد اولیه قنادی، ابزار و تجهیزات کارگاهی در فروشگاه ${name}.`
             });
           },
-          error: () => this.title.setTitle('فندق | فروشگاه مواد اولیه و ابزار قنادی')
+          error: () => this.title.setTitle(`${this.siteConfig.brand().name} | فروشگاه مواد اولیه و ابزار قنادی`)
         });
       });
     });

@@ -8,12 +8,13 @@ import { ORDER_REPOSITORY } from '../../domain/ports/repositories';
 import { SiteConfigService } from '../../domain/site.config';
 import { formatJalaliValue } from '../../shared/date/jalali';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { StatusIndicatorComponent, StatusTone } from '../../shared/ui/status-indicator/status-indicator.component';
 import { PortalFooterComponent } from '../../shared/ui/portal-footer.component';
 import { PortalHeaderComponent } from '../../shared/ui/portal-header.component';
 
 @Component({
   selector: 'app-account',
-  imports: [FormsModule, RouterLink, PortalHeaderComponent, PortalFooterComponent, IconComponent],
+  imports: [FormsModule, RouterLink, PortalHeaderComponent, PortalFooterComponent, IconComponent, StatusIndicatorComponent],
   template: `
     <div class="fd-page" dir="rtl">
       <app-portal-header [slug]="slug()" active="home"/>
@@ -111,7 +112,9 @@ import { PortalHeaderComponent } from '../../shared/ui/portal-header.component';
                       <strong class="tabular" dir="ltr">{{ order.orderCode }}</strong>
                       <small class="tabular">{{ date(order.createdAt) }}</small>
                     </div>
-                    <span class="order-status">{{ statusMeta(order.status).label }}</span>
+                    <app-status-indicator
+                      [label]="statusMeta(order.status).label"
+                      [tone]="statusMeta(order.status).tone"/>
                     <b class="tabular">{{ money(order.pricing.total) }} {{ currency(order.pricing.currency) }}</b>
                   </a>
                 }
@@ -286,8 +289,14 @@ export class AccountComponent {
     return String(code ?? '');
   }
 
-  statusMeta(status: OrderStatus): { label: string; tone: string } {
-    return ORDER_STATUS_META[status] ?? { label: String(status ?? ''), tone: 'neutral' };
+  statusMeta(status: OrderStatus): { label: string; tone: StatusTone } {
+    const meta = ORDER_STATUS_META[status];
+    if (!meta) return { label: String(status ?? ''), tone: 'neutral' };
+    const tone: StatusTone =
+      meta.tone === 'success' || meta.tone === 'info' || meta.tone === 'warning' || meta.tone === 'danger'
+        ? meta.tone
+        : 'neutral';
+    return { label: meta.label, tone };
   }
 
   courseStatus(value: unknown): string {

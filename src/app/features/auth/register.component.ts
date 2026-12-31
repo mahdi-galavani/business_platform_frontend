@@ -5,6 +5,7 @@ import { switchMap } from 'rxjs';
 import { AuthSession, RegisterRequest, safeReturnTarget } from '../../core/auth';
 import { errorMessage } from '../../core/api';
 import { HERO_IMAGE } from '../../core/fandogh-catalog';
+import { SiteConfigService } from '../../domain/site.config';
 import { IconComponent } from '../../shared/ui/icon.component';
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9._@+-]{1,200}$/;
@@ -17,11 +18,11 @@ const USERNAME_PATTERN = /^[a-zA-Z0-9._@+-]{1,200}$/;
       <div class="login-split is-wide">
         <section class="login-panel is-wide" aria-labelledby="register-heading">
           <div class="login-panel-inner is-wide">
-            <a class="login-brand" routerLink="/" aria-label="بازگشت به صفحه اصلی فندق">
-              <span class="login-mark" aria-hidden="true">ف</span>
+            <a class="login-brand" routerLink="/" [attr.aria-label]="'بازگشت به صفحه اصلی ' + siteConfig.brand().name">
+              <span class="login-mark" aria-hidden="true">{{ siteConfig.brand().shortMark }}</span>
               <span>
-                <strong>فندق</strong>
-                <small>آکادمی و فروشگاه شیرینی‌پزی</small>
+                <strong>{{ siteConfig.brand().name }}</strong>
+                <small>{{ siteConfig.brand().tagline }}</small>
               </span>
             </a>
 
@@ -216,7 +217,7 @@ const USERNAME_PATTERN = /^[a-zA-Z0-9._@+-]{1,200}$/;
           <img [src]="heroImage" alt="" referrerpolicy="no-referrer">
           <div class="login-visual-scrim"></div>
           <div class="login-visual-copy">
-            <span class="login-visual-label">عضویت در فندق</span>
+            <span class="login-visual-label">عضویت در {{ siteConfig.brand().name }}</span>
             <h2>از سفارش‌های روزانه تا مسیر یادگیری، همه در یک حساب.</h2>
             <p>با ساخت حساب مشتری، سفارش‌ها، دوره‌ها و کارنامه آموزشی خود را در یک نگاه دنبال کنید.</p>
           </div>
@@ -229,6 +230,7 @@ export class RegisterComponent {
   private readonly auth = inject(AuthSession);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  readonly siteConfig = inject(SiteConfigService);
 
   readonly heroImage = HERO_IMAGE;
   firstName = '';

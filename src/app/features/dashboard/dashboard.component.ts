@@ -3,6 +3,9 @@ import { RouterLink } from '@angular/router';
 import { PlatformApi, Report, Row, errorMessage } from '../../core/api';
 import { AuthSession } from '../../core/auth';
 import { IconComponent } from '../../shared/ui/icon.component';
+import { StatCardComponent, StatTone } from '../../shared/ui/stat-card/stat-card.component';
+import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton.component';
+import { SiteConfigService } from '../../domain/site.config';
 import { canSeeItem, linkFor } from '../../layout/navigation';
 import type { NavItem } from '../../layout/navigation';
 
@@ -16,12 +19,13 @@ const CARD_ITEMS: Record<string, NavItem> = {
 };
 
 @Component({
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, StatCardComponent, SkeletonComponent],
   templateUrl: './dashboard.component.html'
 })
 export class DashboardComponent {
   private api = inject(PlatformApi);
   readonly auth = inject(AuthSession);
+  readonly siteConfig = inject(SiteConfigService);
   report = signal<Report | null>(null);
   loading = signal(false);
   error = signal('');
@@ -55,7 +59,7 @@ export class DashboardComponent {
       .map(metric => ({
         label: metric.label,
         icon: metric.icon,
-        tone: metric.tone,
+        tone: (metric.tone === 'mint' ? 'success' : metric.tone === 'sand' ? 'accent' : metric.tone === 'rose' ? 'warning' : 'default') as StatTone,
         value: this.sum(this.rowsFor(metric.key, r))
       }));
   });
