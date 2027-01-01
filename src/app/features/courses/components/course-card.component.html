@@ -18,14 +18,10 @@
 
   <div class="fd-course-body">
     <div class="fd-meta-line">
-      <span>{{ course().category }}</span>
-      <span aria-hidden="true">·</span>
-      <span>{{ course().level }}</span>
-      <span aria-hidden="true">·</span>
-      <span class="tabular">{{ course().hours.toLocaleString('fa-IR') }} ساعت</span>
+      <span>{{ course().format }}</span>
     </div>
 
-    <p class="fd-product-desc">{{ course().summary }}</p>
+    <p class="fd-product-desc">{{ course().summary.slice(0,110) }}{{ course().summary.length > 110 ? '…' : '' }}</p>
 
     <div class="fd-course-instructor">
       <strong>{{ course().instructor }}</strong>
@@ -40,7 +36,7 @@
         <strong>{{ money(course().price) }} <small>تومان</small></strong>
       </div>
       <button type="button" class="fd-quick-add" (click)="open.emit(course())">
-        مشاهده سرفصل
+        مشاهده جزئیات
       </button>
     </div>
   </div>

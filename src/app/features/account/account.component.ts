@@ -1,4 +1,6 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PlatformApi, Row, errorMessage } from '../../core/api';
@@ -18,6 +20,38 @@ import { PortalHeaderComponent } from '../../shared/ui/portal-header.component';
   templateUrl: './account.component.html'
 })
 export class AccountComponent {
+  private readonly http = inject(HttpClient);
+  private readonly destroy = inject(DestroyRef);
+  readonly playing = signal('');
+  readonly player = signal('');
+  readonly youtube = signal('');
+  readonly loadingVideo = signal(false);
+
+  closeVideo() {
+    if (this.player()) URL.revokeObjectURL(this.player());
+    this.player.set(''); this.youtube.set(''); this.playing.set('');
+  }
+
+  play(item: Row) {
+    if (this.loadingVideo()) return;
+    this.closeVideo();
+    const id = String(item['enrollmentId']);
+    this.loadingVideo.set(true);
+    this.playing.set(id);
+    this.http.get('/api/v1/tenant/portal/academy/enrollments/' + encodeURIComponent(id) + '/video',
+      {responseType:'blob'}).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: async blob => {
+        if (blob.type === 'video/mp4') this.player.set(URL.createObjectURL(blob));
+        else {
+          const code = await blob.text();
+          if (/^[A-Za-z0-9_-]{11}$/.test(code)) this.youtube.set('https://www.youtube.com/watch?v=' + code);
+          else this.error.set('ویدیو در دسترس نیست.');
+        }
+        this.loadingVideo.set(false);
+      },
+      error: () => { this.loadingVideo.set(false); this.error.set('مشاهده ویدیو نیاز به ثبت‌نام و تأیید پرداخت کامل دارد.'); }
+    });
+  }
   private readonly api = inject(PlatformApi);
   private readonly orderRepo = inject(ORDER_REPOSITORY);
   private readonly auth = inject(AuthSession);
@@ -35,6 +69,7 @@ export class AccountComponent {
   editModel = { firstName: '', lastName: '', phoneNumber: '', address: '', nationalId: '' };
 
   constructor() {
+    this.destroy.onDestroy(() => this.closeVideo());
     this.api.get<Row>('/users/me').subscribe({
       next: profile => this.profile.set(profile),
       error: error => this.error.set(errorMessage(error))

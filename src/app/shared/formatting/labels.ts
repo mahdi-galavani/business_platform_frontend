@@ -1,6 +1,8 @@
 import { formatJalaliValue } from '../date/jalali';
 
 export const labels: Record<string, string> = {
+  plan:'روش ثبت‌نام', receipt:'کد پیگیری', salePrice:'قیمت با تخفیف', phone:'تلفن', username:'کاربر',
+  category: 'دسته‌بندی', format: 'شیوه برگزاری', teacher: 'مدرس', term: 'ترم', visibility: 'وضعیت سایت',
   id: 'شناسه', name: 'نام', title: 'عنوان', sku: 'کد کالا', unit: 'واحد', price: 'قیمت',
   currency: 'ارز', active: 'فعال', status: 'وضعیت', createdAt: 'زمان ایجاد', updatedAt: 'آخرین تغییر',
   displayName: 'نام نمایشی', partyType: 'نوع طرف', lifecycle: 'مرحله', level: 'سطح', tuition: 'شهریه',

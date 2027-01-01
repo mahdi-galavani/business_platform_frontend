@@ -39,11 +39,13 @@ export interface FandoghProduct {
 }
 
 export interface FandoghCourse {
+  deposit?: number;
+  gallery?: string[];
   id: string;
   code: string;
   title: string;
   category: string;
-  level: 'مقدماتی' | 'متوسط' | 'پیشرفته';
+  level: string;
   format: 'آنلاین' | 'حضوری' | 'ترکیبی';
   hours: number;
   lessons: number;

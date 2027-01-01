@@ -56,13 +56,9 @@ export class CoursesComponent {
   readonly siteName = signal('');
   readonly brandLabel = computed(() => this.siteName() || this.siteConfig.brand().name);
   readonly loading = signal(true);
-  readonly categories = signal<readonly string[]>([]);
   readonly courses = signal<FandoghCourse[]>([]);
-  readonly levels = ['مقدماتی', 'متوسط', 'پیشرفته'] as const;
-  readonly formats = ['آنلاین', 'حضوری', 'ترکیبی'] as const;
+  readonly formats = computed(() => [...new Set(this.courses().map(course => course.format))]);
 
-  readonly category = signal('همه');
-  readonly level = signal('همه');
   readonly format = signal('همه');
   readonly query = signal('');
   readonly sort = signal('featured');
@@ -72,16 +68,11 @@ export class CoursesComponent {
     const q = this.query().trim().toLocaleLowerCase('fa');
     let rows = this.courses().filter(
       c =>
-        (this.category() === 'همه' || c.category === this.category()) &&
-        (this.level() === 'همه' || c.level === this.level()) &&
         (this.format() === 'همه' || c.format === this.format()) &&
         (!q || `${c.title} ${c.instructor} ${c.category} ${c.summary}`.toLocaleLowerCase('fa').includes(q))
     );
     if (this.sort() === 'low') rows = [...rows].sort((a, b) => a.price - b.price);
     if (this.sort() === 'high') rows = [...rows].sort((a, b) => b.price - a.price);
-    if (this.sort() === 'rating') {
-      rows = [...rows].sort((a, b) => this.ratingNum(b.rating) - this.ratingNum(a.rating));
-    }
     return rows;
   });
 
@@ -91,11 +82,9 @@ export class CoursesComponent {
       untracked(() => {
         this.theme.setScope(slug);
         this.loading.set(true);
-        this.categories.set([]);
         this.courses.set([]);
         this.storefront.getCourses(slug).subscribe({
           next: list => {
-            this.categories.set([...new Set(list.map(course => course.category).filter(Boolean))]);
             this.courses.set(list);
             this.loading.set(false);
             const qp = this.route.snapshot.queryParamMap;
@@ -132,16 +121,9 @@ export class CoursesComponent {
   }
 
   resetFilters(): void {
-    this.category.set('همه');
-    this.level.set('همه');
     this.format.set('همه');
     this.query.set('');
     this.sort.set('featured');
   }
 
-  private ratingNum(value: string): number {
-    return Number(
-      value.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace('٫', '.')
-    );
-  }
 }

@@ -85,12 +85,13 @@ const reason = f('reason', 'دلیل', 'long');
 const product = [opt(f('categoryId', 'شناسه دسته')), opt(f('parentId', 'شناسه محصول مادر')), f('sku', 'کد کالا'), f('name', 'نام کالا'),
     opt(f('variantLabel', 'عنوان تنوع')), f('unit', 'واحد'), f('price', 'قیمت', 'number', 0),
     f('discountAmount', 'تخفیف', 'number', 0), f('currency', 'ارز', 'text', 'IRR'), f('active', 'فعال', 'bool', true)];
-const person = [f('displayName', 'نام نمایشی'), f('student', 'هنرجو', 'bool', true), f('instructor', 'مدرس', 'bool', false), opt(f('partnerId', 'شناسه شریک'))];
-const course = [f('title', 'عنوان'), f('level', 'سطح'), f('syllabus', 'شرح دوره', 'long', ''), f('tuition', 'شهریه', 'number', 0),
-    f('currency', 'ارز', 'text', 'IRR'), opt(f('prerequisites', 'شناسه پیش‌نیازها (آرایه)', 'json')), opt(f('kit', 'اقلام کیت (آرایه)', 'json'))];
+const course = [f('title','نام دوره'), f('teacher','نام مربی'),f('description','توضیحات دوره','long'),
+    f('startsOn','تاریخ شروع','date'),choice('format','نوع دوره',['حضوری','آنلاین']),
+    f('price','شهریه (تومان)','number',0),opt(f('salePrice','قیمت با تخفیف (تومان)','number')),
+    opt(f('deposit','پیش‌پرداخت اختیاری (تومان)','number')),f('active','فعال و منتشر در سایت','bool',true)];
 const published = f('active', 'فعال', 'bool', true);
 const shopProduct = [f('sku', 'کد کالا'), f('name', 'نام'), opt(f('categoryId', 'دسته‌بندی')),
-    opt(f('subtitle', 'عنوان فرعی')), opt(f('description', 'توضیح', 'long')), f('price', 'قیمت (تومان)', 'number'), published];
+    opt(f('subtitle', 'عنوان فرعی')), opt(f('description', 'توضیح', 'long')), f('price', 'قیمت اصلی (تومان)', 'number'), opt(f('salePrice','قیمت با تخفیف (تومان)','number')), published];
 const removeRow = (path: string): Action => ({label:'حذف',method:'DELETE',path,fields:[],row:true,confirm:true});
 const paymentFields = [choice('code', 'روش', ['cod','card_to_card']), f('title', 'عنوان'),
     opt(f('bankName', 'بانک')), opt(f('cardNumber', 'شماره کارت')), opt(f('accountHolder', 'صاحب حساب')), published];
@@ -241,57 +242,15 @@ export const catalog: Record<string, Section> = {
         ]
     },
     academy: {
-        title: 'آکادمی', description: 'دوره‌ها، کلاس‌ها و ثبت‌نام آموزشی', icon: 'book', resources: [
-            resource('دوره‌ها', '/academy/courses', 'title level tuition currency', [post('دوره جدید', '/academy/courses', course), edit('/academy/courses/{id}', course)]),
-            resource('افراد', '/academy/people', 'displayName student instructor', [post('فرد جدید', '/academy/people', person), edit('/academy/people/{id}', person)]),
-            resource('ترم‌ها', '/academy/terms', 'name startsOn endsOn', [
-                post('ترم جدید', '/academy/terms', [name, f('startsOn', 'شروع', 'date'), f('endsOn', 'پایان', 'date')]),
-                edit('/academy/terms/{id}', [name, f('startsOn', 'شروع', 'date'), f('endsOn', 'پایان', 'date')])
+        title:'آکادمی', description:'دوره‌های فعال مستقیماً در سایت نمایش داده می‌شوند.', icon:'book', resources:[
+            resource('دوره‌ها','/academy/offerings','title teacher format startsOn price salePrice active',[
+                post('دوره جدید','/academy/offerings',course),
+                {...post('ویرایش','/academy/offerings/{id}',course,true),edit:true}
             ]),
-            resource('درخواست‌های شهریه‌دار', '/academy/applications', 'title username phone tuition currency status classId createdAt', [
-                action('بررسی واریز', '/academy/applications/{id}/decision', [choice('decision','تصمیم',['APPROVED','REJECTED']),
-                    opt(f('reference','مرجع واریز تأییدشده (برای تأیید الزامی)'))])
-            ]),
-            resource('کلاس‌ها', '/academy/classes', 'id courseId termId instructorId capacity status published', [
-                { ...action('انتشار در سایت', '/academy/classes/{id}/publication', [f('category','دسته'),
-                    choice('format','شیوه برگزاری',['حضوری','آنلاین','ترکیبی']), f('image','نشانی تصویر'),
-                    f('published','نمایش در سایت','bool',true)]), edit: true },
-                post('کلاس جدید', '/academy/classes', [f('courseId', 'شناسه دوره'), f('termId', 'شناسه ترم'), f('instructorId', 'شناسه مدرس'), f('capacity', 'ظرفیت', 'number', 20)]),
-                action('ثبت‌نام', '/academy/classes/{id}/enrollments', [f('studentId', 'شناسه هنرجو'), f('discount', 'تخفیف', 'number', 0)]),
-                action('لیست انتظار', '/academy/classes/{id}/waitlist', [f('studentId', 'شناسه هنرجو')]),
-                action('زمان‌بندی جلسه', '/academy/classes/{id}/sessions', [f('startsAt', 'شروع', 'time'), f('endsAt', 'پایان', 'time'), opt(f('replacesId', 'شناسه جلسه جایگزین'))]),
-                action('تکمیل کلاس', '/academy/classes/{id}/complete'), action('لغو کلاس', '/academy/classes/{id}/cancel', [reason])
-            ]),
-            resource('ثبت‌نام کلاس', '/academy/enrollments/{parent}', 'id studentId status tuition discount currency', [
-                action('لغو ثبت‌نام', '/academy/classes/{parent}/enrollments/{id}/cancel', [reason]),
-                action('تکمیل ثبت‌نام', '/academy/classes/{parent}/enrollments/{id}/complete'),
-                action('رزرو کیت', '/academy/classes/{parent}/enrollments/{id}/kit/reserve', [f('warehouseId', 'شناسه انبار'), f('locationId', 'شناسه محل')]),
-                action('مصرف کیت', '/academy/classes/{parent}/enrollments/{id}/kit/consume'),
-                action('انتقال', '/academy/classes/{parent}/enrollments/{id}/transfer', [f('targetClassId', 'شناسه کلاس مقصد'),
-                    f('discount', 'تخفیف', 'number', 0), reason])
-            ], 'شناسه کلاس'),
-            resource('جلسات کلاس', '/academy/sessions/{parent}', 'id startsAt endsAt status', [
-                action('لغو جلسه', '/academy/classes/{parent}/sessions/{id}/cancel', [reason]),
-                action('تغییر زمان', '/academy/classes/{parent}/sessions/{id}/reschedule', [
-                    f('session', 'زمان جدید شامل startsAt و endsAt', 'json', {
-                        startsAt: '',
-                        endsAt: '',
-                        replacesId: null
-                    }), reason])
-            ], 'شناسه کلاس'),
-            resource('انتظار کلاس', '/academy/waitlist/{parent}', 'id studentId status createdAt', [
-                action('ارتقا به ثبت‌نام', '/academy/classes/{parent}/waitlist/{id}/promote', [f('discount', 'تخفیف', 'number', 0)]),
-                action('لغو انتظار', '/academy/classes/{parent}/waitlist/{id}/cancel', [reason])
-            ], 'شناسه کلاس'),
-            resource('حضور کلاس', '/academy/attendance/{parent}', 'sessionId enrollmentId status', [
-                {
-                    label: 'ثبت حضور',
-                    method: 'PUT',
-                    path: '/academy/classes/{parent}/sessions/{sessionId}/attendance/{enrollmentId}',
-                    fields: [p('sessionId', 'شناسه جلسه'), p('enrollmentId', 'شناسه ثبت‌نام'),
-                        choice('status', 'وضعیت', ['PRESENT', 'ABSENT', 'EXCUSED'])]
-                }
-            ], 'شناسه کلاس')
+            resource('ثبت‌نام‌ها','/academy/applications','title username phone plan tuition due currency receipt status createdAt',[
+                action('بررسی واریز','/academy/applications/{id}/decision',[
+                    choice('decision','تصمیم',['APPROVED','REJECTED']), opt(f('reference','مرجع واریز تأییدشده (برای تأیید الزامی)'))])
+            ])
         ]
     },
     crm: {

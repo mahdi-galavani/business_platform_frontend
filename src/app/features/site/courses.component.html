@@ -13,33 +13,11 @@
       </div>
       <div class="fd-catalog-meta-stats tabular">
         <span>{{ filtered().length.toLocaleString('fa-IR') }} دوره</span>
-        <span aria-hidden="true">·</span>
-        <span>گواهی پایان دوره معتبر</span>
+
       </div>
     </header>
 
     <div class="fd-toolbar">
-      <div class="fd-category-tabs" role="tablist" aria-label="دسته‌بندی دوره‌ها">
-        <button
-          type="button"
-          role="tab"
-          [attr.aria-selected]="category() === 'همه'"
-          [class.is-active]="category() === 'همه'"
-          (click)="category.set('همه')">
-          همه دوره‌ها
-        </button>
-        @for (cat of categories(); track cat) {
-          <button
-            type="button"
-            role="tab"
-            [attr.aria-selected]="category() === cat"
-            [class.is-active]="category() === cat"
-            (click)="category.set(cat)">
-            {{ cat }}
-          </button>
-        }
-      </div>
-
       <div class="fd-toolbar-controls">
         <div class="fd-search-field" role="search">
           <app-icon class="fd-search-icon" name="search"/>
@@ -62,7 +40,6 @@
             <option value="featured">پیشنهاد آکادمی</option>
             <option value="low">کمترین شهریه</option>
             <option value="high">بیشترین شهریه</option>
-            <option value="rating">بالاترین امتیاز</option>
           </select>
         </div>
       </div>
@@ -70,17 +47,9 @@
 
     <div class="fd-secondary-filters">
       <div class="fd-filter-inline">
-        <span class="fd-filter-inline-label">سطح:</span>
-        <button type="button" [class.is-active]="level() === 'همه'" (click)="level.set('همه')">همه</button>
-        @for (lv of levels; track lv) {
-          <button type="button" [class.is-active]="level() === lv" (click)="level.set(lv)">{{ lv }}</button>
-        }
-      </div>
-
-      <div class="fd-filter-inline">
         <span class="fd-filter-inline-label">شیوه برگزاری:</span>
         <button type="button" [class.is-active]="format() === 'همه'" (click)="format.set('همه')">همه</button>
-        @for (fmt of formats; track fmt) {
+        @for (fmt of formats(); track fmt) {
           <button type="button" [class.is-active]="format() === fmt" (click)="format.set(fmt)">{{ fmt }}</button>
         }
       </div>

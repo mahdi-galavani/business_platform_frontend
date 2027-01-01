@@ -119,12 +119,34 @@
         </div>
         @for (request of applications(); track request['id']) {
           @if (request['status'] !== 'APPROVED') {
-            <p>{{ request['title'] }} — {{ request['status'] === 'PENDING' ? 'در انتظار هماهنگی و تأیید واریز' : 'درخواست رد شد' }}</p>
+            <p>{{ request['title'] }} · {{ request['plan'] }} —
+              @if (request['status'] !== 'PENDING') { درخواست رد شد }
+              @else if (request['plan'] === 'پیش‌ثبت‌نام') {
+                <a [routerLink]="['/site',slug(),'courses']" [queryParams]="{course:request['classId']}">تکمیل ثبت‌نام</a>
+              } @else { در انتظار تأیید واریز {{ request['due'] }} {{ request['currency'] }} }
+            </p>
+          } @else if (request['plan']==='پیش‌پرداخت') {
+            <p>{{ request['title'] }} · پیش‌پرداخت تأیید شد. مانده: {{ +$any(request['tuition']) - +$any(request['due']) }} تومان</p>
           }
         }
         @if (enrollments().length) {
           <div class="account-courses">
             @for (item of enrollments(); track item['enrollmentId']) {
+              @if (item['simple']) {
+                <section class="account-course">
+                  <strong>{{ item['title'] }}</strong>
+                  <span>{{ courseStatus(item['status']) }}</span>
+                  @if (item['hasVideo'] && (item['status']==='ENROLLED' || item['status']==='COMPLETED')) {
+                    <button class="quiet-btn" [disabled]="loadingVideo()" (click)="play(item)">مشاهده ویدیو</button>
+                  }
+                </section>
+                @if (playing()===item['enrollmentId']) {
+                  @if (loadingVideo()) { <span>در حال دریافت ویدیو…</span> }
+                  @if (player()) { <video style="width:100%;max-height:60vh" controls playsinline [src]="player()"></video> }
+                  @if (youtube()) { <a class="primary-btn" [href]="youtube()" target="_blank" rel="noopener noreferrer">پخش در یوتیوب</a> }
+                  @if (!loadingVideo()) { <button class="quiet-btn" (click)="closeVideo()">بستن</button> }
+                }
+              } @else {
               <a class="account-course" [routerLink]="['/customer-learning', item['classId'], item['enrollmentId']]">
                 <span class="order-monogram"><app-icon name="book"/></span>
                 <div>
@@ -134,6 +156,7 @@
                 <span class="order-status">{{ courseStatus(item['status']) }}</span>
                 <span class="account-course-link">کلاس و کارنامه</span>
               </a>
+              }
             }
           </div>
         } @else {

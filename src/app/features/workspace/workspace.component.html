@@ -40,8 +40,19 @@
       }
       @if (error()) { <div class="notice" role="alert">{{ error() }}</div> }
       @if (message()) { <div class="success" role="status">{{ message() }}</div> }
-      <div class="table-tools">
+      <div [class]="section() === 'academy' ? 'academy-tools' : 'table-tools'">
         <label class="search-box"><app-icon name="search"/><input placeholder="جست‌وجو در فهرست" [value]="search()" (input)="filter($any($event.target).value)"></label>
+        @for (facet of facets(); track facet.key) {
+          <label>{{ label(facet.key) }}
+            <select [ngModel]="filters()[facet.key] || ''" (ngModelChange)="setFilter(facet.key,$event)">
+              <option value="">همه</option>
+              @for (option of facet.options; track option) { <option [value]="option">{{ option }}</option> }
+            </select>
+          </label>
+        }
+        @if (section() === 'academy') {
+          <button class="quiet-btn" (click)="filters.set({}); filter('')">پاک کردن فیلترها</button>
+        }
         <span class="muted">{{ filtered().length.toLocaleString('fa-IR') }} مورد</span>
       </div>
       <div class="table-wrap">
@@ -55,8 +66,14 @@
                 }
                 <td><app-grid-actions [details]="row">
                   @for (actionItem of rowActions(res); track actionItem.label) {
+                    @if ((res.path !== '/academy/offerings' || row['simple']) &&
+                         (res.path !== '/academy/applications' || (row['status']==='PENDING' && row['plan']!=='پیش‌ثبت‌نام'))) {
                     <button type="button" [class.danger]="actionItem.method === 'DELETE'"
                       (click)="selected.set(row); open(actionItem)">{{ actionItem.label }}</button>
+                    }
+                  }
+                  @if (res.path === '/academy/offerings' && !row['simple'] && rowActions(res).length) {
+                    <button type="button" (click)="changePublication(row)">{{ row['active'] ? 'غیرفعال‌سازی' : 'فعال‌سازی' }}</button>
                   }
                   @if (res.path === '/academy/classes') {
                     <button type="button" (click)="selected.set(row); openClassroom()">نمای کلاس</button>
@@ -125,7 +142,8 @@
       <form (ngSubmit)="submit()">
         <div class="form-grid">
           @for (field of a.fields; track field.key) {
-            @if (productForm() && field.key === 'categoryId') {
+            @if (courseForm() && field.key === 'deposit' && values['format'] !== 'حضوری') {
+            } @else if (productForm() && field.key === 'categoryId') {
               <label>دسته‌بندی
                 <select name="categoryId" [(ngModel)]="values['categoryId']">
                   <option value="">بدون دسته</option>
@@ -172,14 +190,31 @@
             }
           }
         </div>
-        @if (productForm()) {
+        @if (courseForm() && values['format'] === 'آنلاین') {
           <fieldset>
-            <legend>تصاویر کالا · {{ photos().length }} از ۵</legend>
-            <p class="muted">اولین تصویر روی کارت کالا دیده می‌شود. JPEG یا PNG، هر عکس تا ۲ مگابایت و ۱۲ مگاپیکسل.</p>
+            <legend>ویدیوی دوره · فقط پس از تأیید پرداخت کامل</legend>
+            <select name="videoMode" [(ngModel)]="videoMode" (ngModelChange)="video = undefined">
+              @if (a.edit && selected()?.['videoMode'] === 'keep') { <option value="keep">حفظ ویدیوی فعلی</option> }
+              <option value="none">بدون ویدیو</option>
+              <option value="upload">آپلود فایل MP4</option>
+              <option value="youtube">لینک یوتیوب</option>
+            </select>
+            @if (videoMode === 'upload') {
+              <label>MP4 تا ۵۰ مگابایت<input type="file" accept="video/mp4" (change)="video=$any($event.target).files[0]"></label>
+            }
+            @if (videoMode === 'youtube') {
+              <label>نشانی یوتیوب<input type="url" dir="ltr" name="youtube" [(ngModel)]="youtube" placeholder="https://youtu.be/…"></label>
+            }
+          </fieldset>
+        }
+        @if (productForm() || courseForm()) {
+          <fieldset>
+            <legend>تصاویر {{ courseForm() ? 'دوره' : 'کالا' }} · {{ photos().length }} از ۵</legend>
+            <p class="muted">اولین تصویر روی کارت سایت دیده می‌شود. JPEG یا PNG، هر عکس تا ۲ مگابایت و ۱۲ مگاپیکسل.</p>
             <div class="product-photos">
               @for (photo of photos(); track $index) {
                 <figure>
-                  <img [src]="photo" [alt]="'عکس کالا ' + ($index + 1)">
+                  <img [src]="previews()[photo] || photo" [alt]="'تصویر ' + ($index + 1)">
                   @if ($first) { <strong>عکس اصلی</strong> }
                   @else { <button type="button" (click)="changePhoto($index,false)">انتخاب اصلی</button> }
                   <button type="button" (click)="changePhoto($index,true)">حذف عکس</button>

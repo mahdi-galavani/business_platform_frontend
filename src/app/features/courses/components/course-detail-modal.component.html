@@ -11,7 +11,7 @@
 
     <div class="fd-detail-media fd-course-modal-cover" [attr.data-tone]="course().coverTone">
       @if (course().image) {
-        <img [src]="course().image" [alt]="course().title" referrerpolicy="no-referrer">
+        <img [src]="course().gallery?.[photoIndex()] || course().image" [alt]="course().title" referrerpolicy="no-referrer">
         <div class="fd-cover-scrim"></div>
       }
       <div class="fd-cover-overlay">
@@ -21,32 +21,25 @@
     </div>
 
     <div class="fd-detail-content">
+      @if ((course().gallery?.length ?? 0) > 1) {
+        <div class="gallery" role="group" aria-label="گالری دوره">
+          @for (photo of course().gallery; track $index) {
+            <button type="button" [attr.aria-pressed]="photoIndex() === $index" (click)="photoIndex.set($index)">
+              <img [src]="photo" [alt]="course().title + '، تصویر ' + ($index + 1)">
+            </button>
+          }
+        </div>
+      }
       <div class="fd-meta-line">
-        <span>{{ course().category }}</span>
-        <span aria-hidden="true">·</span>
-        <span>{{ course().level }}</span>
-        <span aria-hidden="true">·</span>
-        <span class="tabular">{{ course().students.toLocaleString('fa-IR') }} هنرجو</span>
+        <span>{{ course().format }} · شروع {{ course().nextCohort }}</span>
       </div>
 
       <h2>{{ course().title }}</h2>
-      <p class="fd-detail-desc">{{ course().summary }}</p>
+      <p class="fd-detail-desc" style="white-space:pre-line">{{ course().summary }}</p>
 
       <div class="fd-instructor-box">
         <strong>{{ course().instructor }}</strong>
         <span>{{ course().instructorRole }}</span>
-      </div>
-
-      <div class="fd-spec-list">
-        <h3>سرفصل‌های کلیدی دوره</h3>
-        <ul class="fd-syllabus-list">
-          @for (topic of course().syllabus; track topic; let i = $index) {
-            <li>
-              <span class="tabular">۰{{ (i + 1).toLocaleString('fa-IR') }}</span>
-              <span>{{ topic }}</span>
-            </li>
-          }
-        </ul>
       </div>
 
       <div class="fd-detail-price tabular">
@@ -56,15 +49,36 @@
         <strong>{{ money(course().price) }} <small>تومان</small></strong>
       </div>
 
-      @if (course().price > 0) {
-        <p>برای هماهنگی واریز، شماره تماس خود را در حساب تکمیل کنید. ثبت‌نام پس از بررسی واریز و ظرفیت قطعی می‌شود.</p>
-      }
       @if (error()) { <p role="alert">{{ error() }}</p> }
       <div class="fd-purchase-row">
         @if (auth.authenticated()) {
-          <button class="fd-btn fd-btn-primary" [disabled]="busy()" (click)="enroll()">
-            {{ busy() ? 'در حال ثبت…' : course().price > 0 ? 'درخواست ثبت‌نام' : 'ثبت‌نام رایگان' }}
-          </button>
+          @if (!registering()) {
+            <button class="fd-btn fd-btn-primary" (click)="registering.set(true)">ثبت‌نام در دوره</button>
+          } @else {
+            <form (submit)="$event.preventDefault(); enroll()" style="display:grid;gap:12px;width:100%">
+              <strong>ثبت‌نام با مشخصات حساب کاربری</strong>
+              @if (course().format === 'حضوری') {
+                <label>روش ثبت‌نام
+                  <select [value]="plan()" (change)="plan.set($any($event.target).value)">
+                    <option value="FULL">{{ course().price ? 'پرداخت کامل' : 'ثبت‌نام رایگان' }}</option>
+                    <option value="PRE">پیش‌ثبت‌نام بدون پرداخت</option>
+                    @if (course().deposit) { <option value="DEPOSIT">پیش‌پرداخت</option> }
+                  </select>
+                </label>
+              }
+              @if (plan()==='PRE') {
+                <p>پیش‌ثبت‌نام رایگان است و به معنی رزرو قطعی نیست.</p>
+              } @else if (course().price) {
+                <strong>مبلغ واریز: {{ money(plan()==='DEPOSIT' ? course().deposit! : course().price) }} تومان</strong>
+                @if (plan()==='DEPOSIT') { <span>مانده: {{ money(course().price - course().deposit!) }} تومان</span> }
+                <p>برای هماهنگی واریز، شماره تماس حساب خود را تکمیل کنید. ثبت‌نام پس از تأیید واریز قطعی می‌شود.</p>
+                <label>کد پیگیری واریز (در صورت پرداخت)
+                  <input maxlength="120" [value]="receipt" (input)="receipt=$any($event.target).value">
+                </label>
+              }
+              <button class="fd-btn fd-btn-primary" [disabled]="busy()">{{ busy() ? 'در حال ثبت…' : 'ثبت درخواست' }}</button>
+            </form>
+          }
         } @else {
           <a class="fd-btn fd-btn-primary" routerLink="/register" [queryParams]="ctaQueryParams()">ثبت‌نام</a>
           <a routerLink="/login" [queryParams]="ctaQueryParams()">ورود</a>

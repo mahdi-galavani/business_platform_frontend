@@ -1,7 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GridActionsComponent, OperationFeedback } from '../../shared/ui/grid-actions.component';
-import { forkJoin } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PlatformApi, Row, errorMessage } from '../../core/api';
 import { AuthSession } from '../../core/auth';
@@ -20,7 +19,12 @@ import { MarkdownComponent } from '../../shared/ui/markdown.component';
 
 @Component({
   imports: [FormsModule, GridActionsComponent, IconComponent, JalaliDatePickerComponent, ReportsComponent, MarkdownComponent],
-  templateUrl: './workspace.component.html'
+  templateUrl: './workspace.component.html',
+  styles: [`
+    .academy-tools {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;align-items:end;padding:16px 0}
+    .academy-tools label {display:grid;gap:6px;font-size:.85rem}
+    .academy-tools select {width:100%;min-width:0}
+  `]
 })
 export class WorkspaceComponent {
   section = input.required<string>();
@@ -56,10 +60,25 @@ export class WorkspaceComponent {
   private formVersion = 0;
   label = label;
   display = display;
+  readonly filters = signal<Record<string,string>>({});
+  readonly facets = computed(() => this.section() !== 'academy' ? [] :
+    (this.resource()?.columns ?? []).filter(key =>
+      ['format','active','status','plan'].includes(key))
+      .map(key => ({key, options: [...new Set(this.rows().map(row => display(row[key])))].sort((left,right) => left.localeCompare(right,'fa'))})));
+  setFilter(key: string, value: string) {
+    this.filters.update(previous => ({...previous,[key]:value}));
+    this.page.set(0);
+  }
+  readonly previews = signal<Record<string,string>>({});
+  video?: File;
+  videoMode = 'none';
+  youtube = '';
   filtered = computed(() => {
     const q = this.search().trim().toLocaleLowerCase('fa');
     const columns = this.resource()?.columns ?? [];
-    return q ? this.rows().filter(row => columns.some(k => display(row[k]).toLocaleLowerCase('fa').includes(q))) : this.rows();
+    const filters = Object.entries(this.filters());
+    return this.rows().filter(row => filters.every(([key,value]) => !value || display(row[key]) === value)
+      && (!q || columns.some(k => display(row[k]).toLocaleLowerCase('fa').includes(q))));
   });
   visible = computed(() => this.filtered().slice(this.page() * 20, this.page() * 20 + 20));
   pageCount = computed(() => Math.max(1, Math.ceil(this.filtered().length / 20)));
@@ -78,6 +97,7 @@ export class WorkspaceComponent {
     });
   }
   reset() {
+    this.filters.set({}); this.preparing.set(false);
     this.parent.set(''); this.search.set(''); this.page.set(0); this.selected.set(null);
     this.rows.set([]); this.error.set(''); this.message.set(''); this.action.set(null); this.overview.set(null); this.formVersion++;
   }
@@ -102,6 +122,17 @@ export class WorkspaceComponent {
     });
   }
   filter(value: string) { this.search.set(value); this.page.set(0); }
+  changePublication(row: Row) {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.api.send('POST','/academy/classes/' + row['id'] + '/publication',{
+      category:row['category'] || 'دوره‌ها', format:row['format'] || 'حضوری',
+      image:row['image'],published:!row['active']
+    }).subscribe({
+      next: () => { this.busy.set(false); this.load(); },
+      error: error => { this.busy.set(false); this.feedback.show(errorMessage(error),true); }
+    });
+  }
   setParent(value: string) {
     this.request++;
     this.parent.set(value); this.rows.set([]); this.selected.set(null);
@@ -110,6 +141,7 @@ export class WorkspaceComponent {
   readonly feedback = inject(OperationFeedback);
   readonly categories = signal<Row[]>([]);
   readonly photos = signal<string[]>([]);
+  readonly courseForm = computed(() => this.resource()?.path === '/academy/offerings' && !!this.action());
   readonly reading = signal(false);
   readonly productForm = computed(() => this.resource()?.path === '/storefront/products'
     && ['POST','PUT'].includes(this.action()?.method ?? '') && !this.action()?.path.endsWith('/stock'));
@@ -191,10 +223,16 @@ export class WorkspaceComponent {
       this.values[field.key] = value ?? (field.type === 'bool' ? false : '');
     }
     this.action.set(a);
-    if (this.productForm()) {
+    this.previews.set({});
+    this.video = undefined;
+    this.videoMode = a.edit ? String(this.selected()?.['videoMode'] ?? 'none') : 'none';
+    this.youtube = '';
+    if (this.productForm() || this.courseForm()) {
       const row = a.edit ? this.selected() : null;
       this.photos.set(row?.['galleryJson'] ? JSON.parse(String(row['galleryJson'])) :
         row?.['image'] ? [String(row['image'])] : []);
+    }
+    if (this.productForm()) {
       this.categories.set([]);
       this.preparing.set(true);
       this.api.get<Row[]>('/storefront/categories').subscribe({
@@ -206,17 +244,15 @@ export class WorkspaceComponent {
         error: error => { if (version === this.formVersion) this.formError.set(errorMessage(error)); }
       });
     }
-    if (a.edit && this.section() === 'academy' && this.index() === 0) {
-      const id = String(this.selected()?.['id']);
+    if (a.edit && this.courseForm() && this.photos().length) {
       this.preparing.set(true);
-      forkJoin({ prerequisites: this.api.get<Row[]>('/academy/prerequisites/' + id), kit: this.api.get<Row[]>('/academy/kit/' + id) }).subscribe({
-        next: result => {
+      this.api.get<Row[]>('/academy/previews/' + this.selected()?.['courseId']).subscribe({
+        next: previews => {
           if (version !== this.formVersion) return;
-          this.values['prerequisites'] = JSON.stringify(result.prerequisites.map(x => x['requiredCourseId']), null, 2);
-          this.values['kit'] = JSON.stringify(result.kit.map(x => ({ productId: x['productId'], quantity: x['quantity'] })), null, 2);
+          this.previews.set(Object.fromEntries(previews.map(row => [String(row['url']),String(row['preview'])])));
           this.preparing.set(false);
         },
-        error: e => { if (version !== this.formVersion) return; this.formError.set(errorMessage(e)); this.preparing.set(true); }
+        error: e => { if (version === this.formVersion) this.formError.set(errorMessage(e)); }
       });
     }
   }
@@ -255,9 +291,39 @@ export class WorkspaceComponent {
         else body[field.key] = raw;
       }
     } catch (e) { this.formError.set(e instanceof SyntaxError ? 'ساختار JSON معتبر نیست.' : e instanceof Error ? e.message : 'ورودی معتبر نیست.'); return; }
-    if (this.productForm()) body['gallery'] = this.photos();
+    if (this.productForm() || this.courseForm()) body['gallery'] = this.photos();
+    let payload: unknown = a.array ? body['items'] : Object.keys(body).length ? body : undefined;
+    if (this.productForm() || this.courseForm()) {
+      const price = Number(body['price']);
+      const sale = body['salePrice'];
+      if (price < 0 || !Number.isSafeInteger(price) || (sale != null && (!Number.isSafeInteger(sale) || Number(sale)<0 || Number(sale)>=price))) {
+        this.formError.set('قیمت را به تومان کامل و قیمت تخفیفی را کمتر از قیمت اصلی وارد کنید.'); return;
+      }
+    }
+    if (this.courseForm()) {
+      const data = new FormData();
+      const online = body['format'] === 'آنلاین';
+      const finalPrice = Number(body['salePrice'] ?? body['price']);
+      if (!String(body['description']).trim()) { this.formError.set('توضیحات دوره را وارد کنید.'); return; }
+      if (online && !finalPrice) { this.formError.set('برای دوره آنلاین شهریه تعیین کنید.'); return; }
+      if (online) body['deposit'] = null;
+      const deposit = body['deposit'];
+      if (deposit != null && (!Number.isSafeInteger(deposit) || Number(deposit)<=0 || Number(deposit)>=finalPrice)) {
+        this.formError.set('پیش‌پرداخت باید مثبت و کمتر از شهریه نهایی باشد.'); return;
+      }
+      if (online && this.videoMode === 'upload') {
+        if (!this.video || this.video.size>52428800 || this.video.type!=='video/mp4') {
+          this.formError.set('ویدیوی MP4 تا ۵۰ مگابایت انتخاب کنید.'); return;
+        }
+        data.append('video',this.video);
+      }
+      body['videoMode'] = online ? this.videoMode : 'none';
+      body['youtube'] = this.youtube.trim();
+      data.append('course',new Blob([JSON.stringify(body)],{type:'application/json'}));
+      payload = data;
+    }
     this.busy.set(true); this.formError.set('');
-    this.api.send(a.method, path, a.array ? body['items'] : Object.keys(body).length ? body : undefined).subscribe({
+    this.api.send(a.method, path, payload).subscribe({
       next: () => { this.busy.set(false); this.action.set(null); this.feedback.show(a.method === 'DELETE' ? 'حذف با موفقیت انجام شد.' : 'تغییرات با موفقیت ثبت شد.'); this.load(); },
       error: e => { this.busy.set(false); this.feedback.show(errorMessage(e), true); }
     });
