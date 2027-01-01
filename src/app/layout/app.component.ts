@@ -5,7 +5,7 @@ import { filter } from 'rxjs';
 import { IconComponent } from '../shared/ui/icon.component';
 import { CartDrawerComponent } from '../shared/ui/cart-drawer.component';
 import { ToastHostComponent } from '../shared/ui/toast-host.component';
-import { canSeeItem, groups, linkFor } from './navigation';
+import { groups, linkFor, visibleGroups as filterVisibleGroups } from './navigation';
 import { AuthSession } from '../core/auth';
 import { ThemeService } from '../core/theme.service';
 import { SiteConfigService } from '../domain/site.config';
@@ -39,16 +39,9 @@ export class AppComponent {
   });
   readonly isLoginRoute = computed(() => this.cleanPath().startsWith('/login'));
 
-  readonly visibleGroups = computed(() => {
-    const permissions = this.auth.permissions();
-    const modules = this.auth.modules();
-    return groups
-      .map(group => ({
-        label: group.label,
-        items: group.items.filter(item => canSeeItem(item, permissions, modules))
-      }))
-      .filter(group => group.items.length > 0);
-  });
+  readonly visibleGroups = computed(() =>
+    filterVisibleGroups(this.auth.permissions(), this.auth.modules())
+  );
   readonly canViewBranding = computed(() => this.auth.hasAnyPermission(['tenant.profile.read', 'tenant.profile.update']));
   readonly canManageModules = computed(() => this.auth.hasAnyPermission(['tenant.module.read', 'tenant.module.manage']));
   readonly linkFor = linkFor;

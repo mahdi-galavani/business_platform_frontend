@@ -20,12 +20,31 @@ export class OperationFeedback {
     confirm.type = 'button';
     confirm.className = 'primary-btn';
     confirm.textContent = 'تأیید';
-    confirm.onclick = () => dialog.close();
+    const close = () => {
+      if (typeof dialog.close === 'function') {
+        try {
+          dialog.close();
+          return;
+        } catch {
+          // fall back to removing the dialog when the native dialog API is unavailable
+        }
+      }
+      dialog.remove();
+    };
+    confirm.onclick = close;
     dialog.oncancel = event => event.preventDefault();
     dialog.onclose = () => dialog.remove();
     dialog.append(title, detail, confirm);
     this.document.body.appendChild(dialog);
-    dialog.showModal();
+    if (typeof dialog.showModal === 'function') {
+      try {
+        dialog.showModal();
+        return;
+      } catch {
+        // fall back to the open attribute for environments without showModal support
+      }
+    }
+    dialog.setAttribute('open', '');
   }
 }
 

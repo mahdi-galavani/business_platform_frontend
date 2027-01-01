@@ -3,11 +3,13 @@ import { Component, computed, effect, inject, input, signal, untracked } from '@
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PlatformApi, Row, errorMessage } from '../../core/api';
+import { moduleLabel } from '../../core/access-labels';
 import { AuthSession } from '../../core/auth';
 import { ThemeService } from '../../core/theme.service';
 import { IconComponent } from '../../shared/ui/icon.component';
-import { StatusIndicatorComponent } from '../../shared/ui/status-indicator/status-indicator.component';
+import { StatusIndicatorComponent, StatusTone } from '../../shared/ui/status-indicator/status-indicator.component';
 import { ThemeStudioComponent } from './theme-studio.component';
+import { moduleChangeErrorMessage } from './module-errors';
 
 type SettingsTab = 'appearance' | 'branding' | 'modules';
 
@@ -26,6 +28,7 @@ export class SettingsComponent {
     this.auth.hasAnyPermission(['tenant.profile.read', 'tenant.profile.update']));
   readonly canManageModules = computed(() =>
     this.auth.hasAnyPermission(['tenant.module.read', 'tenant.module.manage']));
+  readonly canToggleModules = computed(() => this.auth.hasPermission('tenant.module.manage'));
 
   readonly activeTab = signal<SettingsTab>('branding');
   form: Record<string, string> = {};
@@ -39,27 +42,6 @@ export class SettingsComponent {
   readonly moduleBusyKey = signal('');
   readonly modulesError = signal('');
   readonly modulesMessage = signal('');
-
-  private readonly moduleLabels: Record<string, string> = {
-    academy: 'آکادمی و دوره‌ها',
-    commerce: 'فروشگاه و فروش',
-    cms: 'مدیریت محتوا',
-    crm: 'ارتباط با مشتری',
-    finance: 'امور مالی',
-    inventory: 'انبار',
-    lms: 'یادگیری و ارزیابی',
-    purchasing: 'خرید و تأمین',
-    notifications: 'اعلان‌ها',
-    reporting: 'گزارش‌ها',
-    'data-import': 'ورود داده',
-    documents: 'اسناد',
-    partner: 'شرکا',
-    identity: 'هویت و دسترسی',
-    tenant: 'سازمان',
-    settings: 'تنظیمات',
-    audit: 'ممیزی',
-    'agent-discovery': 'کشف عامل هوشمند'
-  };
 
   readonly heading = computed(() => {
     switch (this.activeTab()) {
@@ -87,24 +69,62 @@ export class SettingsComponent {
   constructor() {
     effect(() => {
       const t = this.tab();
+      // Track capability signals so a direct visit to /settings/modules resolves once `/auth/me` finishes loading.
+      const canManageModules = this.canManageModules();
+      const canViewBranding = this.canViewBranding();
       untracked(() => {
         let next: SettingsTab = t === 'appearance' ? 'appearance' : t === 'modules' ? 'modules' : 'branding';
-        if (next === 'modules' && !this.canManageModules()) next = this.canViewBranding() ? 'branding' : 'modules';
-        if (next !== 'modules' && !this.canViewBranding()) next = 'modules';
-        this.activeTab.set(next);
-        if (next === 'modules' && this.modules().length === 0) {
-          this.loadModules();
-        }
-        if (next !== 'modules' && next !== 'appearance') {
-          this.load();
-        }
+        if (next === 'modules' && !canManageModules) next = canViewBranding ? 'branding' : 'modules';
+        if (next !== 'modules' && !canViewBranding) next = 'modules';
+        this.selectTab(next);
       });
     });
   }
 
-  moduleLabel(key: unknown): string {
-    const k = String(key ?? '');
-    return this.moduleLabels[k] ?? k;
+  /** Switching tabs must start the tab's data load even when the route does not change. */
+  selectTab(tab: SettingsTab): void {
+    if (tab === 'modules' && !this.canManageModules()) return;
+    if (tab !== 'modules' && !this.canViewBranding()) return;
+    this.activeTab.set(tab);
+    if (tab === 'modules') {
+      if (this.modules().length === 0) this.loadModules();
+    } else if (tab === 'branding' && !this.loaded() && !this.busy()) {
+      this.load();
+    }
+  }
+
+  moduleLabel = moduleLabel;
+
+  /** Distinguishes tenant-disabled modules from platform-suspended or deprecated registry entries. */
+  moduleStatus(row: Row): { label: string; tone: StatusTone } {
+    if (row['status'] === 'ACTIVE') {
+      return row['enabled']
+        ? { label: 'فعال', tone: 'success' }
+        : { label: 'غیرفعال‌شده', tone: 'warning' };
+    }
+    if (row['status'] === 'SUSPENDED') return { label: 'معلق در سامانه', tone: 'danger' };
+    return { label: 'منسوخ', tone: 'neutral' };
+  }
+
+  /** Core modules are exposed by the API as non-removable and match the backend registry. */
+  isCoreModule(row: Row): boolean {
+    return row['core'] === true;
+  }
+
+  moduleActionLabel(row: Row): string {
+    const key = String(row['key'] ?? '');
+    if (this.moduleBusyKey() === key) return 'در حال اعمال…';
+    if (this.isCoreModule(row)) return 'ماژول پایه';
+    if (row['status'] !== 'ACTIVE') return 'غیرقابل تغییر';
+    if (!this.canToggleModules()) return 'فقط مشاهده';
+    return row['enabled'] ? 'غیرفعال‌سازی' : 'فعال‌سازی';
+  }
+
+  canToggleModule(row: Row): boolean {
+    return this.canToggleModules()
+      && row['status'] === 'ACTIVE'
+      && !this.isCoreModule(row)
+      && this.moduleBusyKey() !== String(row['key'] ?? '');
   }
 
   loadModules(): void {
@@ -125,7 +145,7 @@ export class SettingsComponent {
 
   toggleModule(row: Row): void {
     const key = String(row['key'] ?? '');
-    if (!key || this.moduleBusyKey()) return;
+    if (!key || this.moduleBusyKey() || !this.canToggleModule(row)) return;
     const nextEnabled = !row['enabled'];
     this.moduleBusyKey.set(key);
     this.modulesError.set('');
@@ -135,13 +155,18 @@ export class SettingsComponent {
         this.modules.update(list =>
           list.map(m => (m['key'] === key ? { ...m, enabled: nextEnabled } : m))
         );
-        this.feedback.show(`وضعیت ماژول «${this.moduleLabel(key)}» به‌روزرسانی شد.`);
+        this.modulesMessage.set(
+          `ماژول «${moduleLabel(key)}» ${nextEnabled ? 'فعال' : 'غیرفعال'} شد و منوهای داشبورد همگام شدند.`
+        );
+        this.feedback.show(`وضعیت ماژول «${moduleLabel(key)}» به‌روزرسانی شد.`);
         this.moduleBusyKey.set('');
         // مجوزها و منوهای نشست جاری به ماژول‌های فعال وابسته‌اند؛ بلافاصله بازخوانی می‌کنیم.
         this.auth.loadCurrentUser(true).subscribe({error: () => { /* منوها در درخواست بعدی همگام می‌شوند */ }});
       },
       error: e => {
-        this.feedback.show(errorMessage(e), true);
+        const message = moduleChangeErrorMessage(e, key, nextEnabled);
+        this.modulesError.set(message);
+        this.feedback.show(message, true);
         this.moduleBusyKey.set('');
       }
     });

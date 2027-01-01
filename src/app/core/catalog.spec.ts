@@ -30,7 +30,9 @@ describe('workspace catalog', () => {
     expect(item?.permission).toBe('tenant.access.manage');
     expect(linkFor('access')).toBe('/access');
     expect(canSeeItem(item!, [], [])).toBe(false);
-    expect(canSeeItem(item!, ['tenant.access.manage'], [])).toBe(true);
+    expect(canSeeItem(item!, ['tenant.access.manage'], [])).toBe(false);
+    expect(canSeeItem(item!, ['tenant.access.manage'], ['tenant'])).toBe(true);
+    expect(item?.modules).toEqual(['tenant']);
   });
 
   it('declares every path parameter used by a workspace action', () => {

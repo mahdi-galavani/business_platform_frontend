@@ -16,7 +16,7 @@ describe('business workspace', () => {
       providers: [provideRouter([]), { provide: PlatformApi, useValue: api }]
     }).compileComponents();
     const fixture = TestBed.createComponent(WorkspaceComponent);
-    fixture.componentRef.setInput('section', 'commerce');
+    fixture.componentRef.setInput('section', 'inventory');
     fixture.detectChanges();
     expect(api.get).toHaveBeenCalledWith('/commerce/products');
     expect(fixture.nativeElement.textContent).toContain('کالا');

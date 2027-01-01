@@ -16,7 +16,7 @@
       role="tab"
       [attr.aria-selected]="activeTab() === 'appearance'"
       [class.selected]="activeTab() === 'appearance'"
-      (click)="activeTab.set('appearance')">
+      (click)="selectTab('appearance')">
       ظاهر و تم‌ها
     </button>
     <button
@@ -24,7 +24,7 @@
       role="tab"
       [attr.aria-selected]="activeTab() === 'branding'"
       [class.selected]="activeTab() === 'branding'"
-      (click)="activeTab.set('branding')">
+      (click)="selectTab('branding')">
       مشخصات سازمان
     </button>
   }
@@ -34,7 +34,7 @@
       role="tab"
       [attr.aria-selected]="activeTab() === 'modules'"
       [class.selected]="activeTab() === 'modules'"
-      (click)="activeTab.set('modules')">
+      (click)="selectTab('modules')">
       ماژول‌های کسب‌وکار
     </button>
   }
@@ -65,17 +65,16 @@
               <td class="id-cell" dir="ltr">{{ m['key'] }}</td>
               <td dir="ltr">{{ m['contractVersion'] }}</td>
               <td>
-                <app-status-indicator
-                  [label]="m['status'] === 'ACTIVE' ? (m['enabled'] ? 'فعال' : 'غیرفعال‌شده') : 'غیرفعال'"
-                  [tone]="m['status'] === 'ACTIVE' ? (m['enabled'] ? 'success' : 'warning') : 'danger'"/>
+                @let status = moduleStatus(m);
+                <app-status-indicator [label]="status.label" [tone]="status.tone"/>
               </td>
               <td><app-grid-actions>
                 <button
                   type="button"
                   class="quiet-btn"
-                  [disabled]="moduleBusyKey() === m['key'] || m['status'] !== 'ACTIVE'"
+                  [disabled]="!canToggleModule(m)"
                   (click)="toggleModule(m)">
-                  {{ moduleBusyKey() === m['key'] ? 'در حال اعمال…' : (m['enabled'] ? 'غیرفعال‌سازی' : 'فعال‌سازی') }}
+                  {{ moduleActionLabel(m) }}
                 </button></app-grid-actions>
               </td>
             </tr>

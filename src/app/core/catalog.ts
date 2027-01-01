@@ -28,22 +28,17 @@ export const relatedPaths: Record<string, string[]> = {
     '/purchasing/receipts/{parent}': ['/purchasing/receipt-lines/{parent}', '/purchasing/returns/{parent}'],
     '/purchasing/invoices/{parent}': ['/purchasing/invoice-lines/{parent}'],
     '/finance/obligations': ['/finance/installments/{parent}', '/finance/allocations/{parent}'],
-    '/academy/classes': ['/academy/enrollments/{parent}', '/academy/sessions/{parent}', '/academy/waitlist/{parent}', '/academy/attendance/{parent}'],
     '/crm/profiles': ['/crm/activities/{parent}', '/crm/followups/{parent}', '/crm/tickets/{parent}',
         '/crm/consents/{parent}', '/crm/profile-segments/{parent}', '/crm/lifecycle-history/{parent}'],
     '/notifications/messages': ['/notifications/attempts/{parent}'],
     '/lms/lessons/{parent}': ['/lms/media/{parent}'],
     '/lms/assessment/submissions/{parent}': ['/lms/assessment/grades/{parent}']
 };
-export const crossLinks: Record<string, { label: string; section: string; path: string }[]> = {
-    '/academy/courses': [
-        {label: 'فصل‌های دوره', section: 'learning', path: '/lms/chapters/{parent}'},
-        {label: 'تکلیف‌های دوره', section: 'learning', path: '/lms/assessment/assignments/{parent}'},
-        {label: 'قواعد گواهی', section: 'learning', path: '/lms/assessment/rules/{parent}'}
-    ],
-    '/academy/enrollments/{parent}': [
-        {label: 'ارسال تکلیف هنرجو', section: 'learning', path: '/lms/assessment/submissions/{parent}'},
-        {label: 'گواهی هنرجو', section: 'learning', path: '/lms/assessment/certificates/{parent}'}
+export const crossLinks: Record<string, { label: string; section: string; path: string; idField?: string }[]> = {
+    '/academy/offerings': [
+        {label: 'فصل‌های دوره', section: 'learning', path: '/lms/chapters/{parent}', idField: 'courseId'},
+        {label: 'تکلیف‌های دوره', section: 'learning', path: '/lms/assessment/assignments/{parent}', idField: 'courseId'},
+        {label: 'قواعد گواهی', section: 'learning', path: '/lms/assessment/rules/{parent}', idField: 'courseId'}
     ]
 };
 
@@ -108,7 +103,7 @@ const lessonFields = [f('title', 'عنوان'), f('body', 'متن درس', 'long
 
 export const catalog: Record<string, Section> = {
     commerce: {
-        title: 'فروش و انبار', description: 'کاتالوگ، موجودی و چرخه سفارش‌ها', icon: 'box', resources: [
+        title: 'فروش و فروشگاه', description: 'کالاهای سایت، روش‌های ارسال و پرداخت و سفارش‌های فروش', icon: 'bag', resources: [
             resource('کالاهای سایت', '/storefront/products', 'sku name category price stockCount active', [
                 post('افزودن کالا', '/storefront/products', [...shopProduct, f('initialStock','موجودی اولیه','number',0)]),
                 edit('/storefront/products/{id}', shopProduct),
@@ -127,6 +122,25 @@ export const catalog: Record<string, Section> = {
                     choice('status', 'وضعیت مقصد', ['PREPARING','PAID','SHIPPED','DELIVERED','CANCELLED','RETURNED']),
                     opt(f('trackingNumber', 'کد ارسال')), opt(f('note', 'توضیح'))])
             ]),
+            resource('سبد خرید', '/shop/cart', 'productId quantity', [
+                {
+                    label: 'تنظیم سبد',
+                    method: 'PUT',
+                    path: '/shop/cart/{productId}',
+                    fields: [p('productId', 'شناسه کالا'), f('quantity', 'تعداد', 'number', 1)]
+                },
+                post('ثبت سفارش سبد', '/shop/checkout', [req(), f('warehouseId', 'شناسه انبار'), f('locationId', 'شناسه محل')])
+            ]),
+            resource('سفارش‌های فروش', '/shop/orders', 'id customerName customerPhone deliveryAddress status currency total createdAt', [
+                action('تحویل سفارش', '/shop/orders/{id}/fulfill'), action('لغو سفارش', '/shop/orders/{id}/cancel'),
+                action('مرجوعی', '/shop/orders/{id}/returns', [req(), f('productId', 'شناسه کالا'), f('quantity', 'تعداد', 'number', 1)])
+            ]),
+            resource('اقلام سفارش', '/shop/orders/{parent}/lines', 'productId sku name unit quantity lineTotal', [], 'شناسه سفارش'),
+            resource('رویدادهای سفارش', '/shop/orders/{parent}/events', 'type occurredAt', [], 'شناسه سفارش')
+        ]
+    },
+    inventory: {
+        title: 'انبار و کالا', description: 'کالاهای داخلی، انبارها، موجودی و گردش انبار', icon: 'box', resources: [
             resource('کالاهای انبار داخلی', '/commerce/products', 'sku name unit price currency active', [post('کالای جدید', '/commerce/products', product), edit('/commerce/products/{id}', product)]),
             resource('دسته‌ها', '/commerce/categories', 'id name', [post('دسته جدید', '/commerce/categories', [name]), edit('/storefront/categories/{id}',[name]), removeRow('/storefront/categories/{id}')]),
             resource('انبارها', '/commerce/warehouses', 'id name', [post('انبار جدید', '/commerce/warehouses', [name]), action('افزودن محل', '/commerce/warehouses/{id}/locations', [name])]),
@@ -152,22 +166,7 @@ export const catalog: Record<string, Section> = {
                     f('to', 'مقصد', 'json', stockKey), f('quantity', 'تعداد', 'number', 1)])
             ]),
             resource('گردش انبار', '/commerce/movements', 'type productId quantityDelta reason occurredAt'),
-            resource('موجودی کم', '/commerce/low-stock', 'warehouseId locationId productId onHand reserved minimumQuantity'),
-            resource('سبد خرید', '/shop/cart', 'productId quantity', [
-                {
-                    label: 'تنظیم سبد',
-                    method: 'PUT',
-                    path: '/shop/cart/{productId}',
-                    fields: [p('productId', 'شناسه کالا'), f('quantity', 'تعداد', 'number', 1)]
-                },
-                post('ثبت سفارش سبد', '/shop/checkout', [req(), f('warehouseId', 'شناسه انبار'), f('locationId', 'شناسه محل')])
-            ]),
-            resource('سفارش‌های فروش', '/shop/orders', 'id customerName customerPhone deliveryAddress status currency total createdAt', [
-                action('تحویل سفارش', '/shop/orders/{id}/fulfill'), action('لغو سفارش', '/shop/orders/{id}/cancel'),
-                action('مرجوعی', '/shop/orders/{id}/returns', [req(), f('productId', 'شناسه کالا'), f('quantity', 'تعداد', 'number', 1)])
-            ]),
-            resource('اقلام سفارش', '/shop/orders/{parent}/lines', 'productId sku name unit quantity lineTotal', [], 'شناسه سفارش'),
-            resource('رویدادهای سفارش', '/shop/orders/{parent}/events', 'type occurredAt', [], 'شناسه سفارش')
+            resource('موجودی کم', '/commerce/low-stock', 'warehouseId locationId productId onHand reserved minimumQuantity')
         ]
     },
     purchasing: {

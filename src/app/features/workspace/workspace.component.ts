@@ -201,8 +201,8 @@ export class WorkspaceComponent {
   entries(value: unknown): [string, unknown][] {
     return value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value) : [];
   }
-  openExternal(link: { section: string; path: string }) {
-    const id = this.selected()?.['id'];
+  openExternal(link: { section: string; path: string; idField?: string }) {
+    const id = this.selected()?.[link.idField ?? 'id'];
     if (id) void this.router.navigate(['/workspace', link.section], { queryParams: { resource: link.path, parent: String(id) } });
   }
   openRelated(resource: Resource) {
