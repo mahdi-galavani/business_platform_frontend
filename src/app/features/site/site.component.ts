@@ -46,6 +46,7 @@ export class SiteComponent {
   readonly pages = signal<Row[]>([]);
   readonly site = signal<Row | null>(null);
   readonly pageData = signal<Row | null>(null);
+  readonly pageError = signal('');
   private request = 0;
 
   brandName(): string {
@@ -91,6 +92,13 @@ export class SiteComponent {
 
   constructor() {
     effect(() => {
+      if (!this.page()) return;
+      const data = this.pageData();
+      const heading = data?.['seoTitle'] || data?.['title'] || this.pageError() || 'در حال دریافت صفحه';
+      this.title.setTitle(`${heading} | ${this.brandName()}`);
+      this.meta.updateTag({name: 'description', content: String(data?.['seoDescription'] || data?.['summary'] || '')});
+    });
+    effect(() => {
       const slug = this.slug();
       const page = this.page();
       untracked(() => {
@@ -98,6 +106,7 @@ export class SiteComponent {
         const request = ++this.request;
         this.pages.set([]);
         this.pageData.set(null);
+        this.pageError.set('');
         this.site.set(null);
         this.featuredProducts.set([]);
         this.featuredCourses.set([]);
@@ -128,6 +137,7 @@ export class SiteComponent {
             this.site.set(r);
             this.siteConfig.applyPublicSite(r);
             this.theme.syncFromBranding(r);
+            if (page) return;
             this.title.setTitle(`${name} | آکادمی و فروشگاه شیرینی‌پزی`);
             this.meta.updateTag({
               name: 'description',
@@ -135,7 +145,7 @@ export class SiteComponent {
             });
           },
           error: () => {
-            if (request !== this.request) return;
+            if (request !== this.request || page) return;
             this.title.setTitle(`${this.siteConfig.brand().name} | آکادمی و فروشگاه شیرینی‌پزی`);
           }
         });
@@ -152,12 +162,11 @@ export class SiteComponent {
             next: r => {
               if (request !== this.request) return;
               this.pageData.set(r);
-              this.title.setTitle(`${r['seoTitle'] || r['title']} | ${this.brandName()}`);
-              if (r['seoDescription']) {
-                this.meta.updateTag({ name: 'description', content: String(r['seoDescription']) });
-              }
             },
-            error: () => {}
+            error: error => {
+              if (request === this.request) this.pageError.set(error.status === 404
+                ? 'این صفحه در دسترس نیست.' : 'دریافت صفحه ممکن نشد. دوباره تلاش کنید.');
+            }
           });
         }
       });

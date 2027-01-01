@@ -15,6 +15,11 @@
         <app-markdown [text]="content()"/>
       </div>
     </main>
+  } @else if (page()) {
+    <main class="fd-container fd-cms-article">
+      <p role="status">{{ pageError() || 'در حال دریافت صفحه…' }}</p>
+      <a class="fd-back-link" [routerLink]="['/site', slug()]">بازگشت به صفحه اصلی</a>
+    </main>
   } @else {
     <main>
       <!-- Hero Section -->

@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GridActionsComponent, OperationFeedback } from '../../shared/ui/grid-actions.component';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PlatformApi, Row, errorMessage } from '../../core/api';
 import { AuthSession } from '../../core/auth';
 import { Order } from '../../domain/models/commerce.models';
@@ -18,7 +18,7 @@ import { ReportsComponent } from '../reports/reports.component';
 import { MarkdownComponent } from '../../shared/ui/markdown.component';
 
 @Component({
-  imports: [FormsModule, GridActionsComponent, IconComponent, JalaliDatePickerComponent, ReportsComponent, MarkdownComponent],
+  imports: [FormsModule, RouterLink, GridActionsComponent, IconComponent, JalaliDatePickerComponent, ReportsComponent, MarkdownComponent],
   templateUrl: './workspace.component.html',
   styles: [`
     .academy-tools {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:12px;align-items:end;padding:16px 0}
@@ -32,8 +32,23 @@ export class WorkspaceComponent {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private auth = inject(AuthSession);
+  readonly canReadPages = computed(() => this.auth.hasPermission('cms.page.read'));
+  readonly canManagePages = computed(() => this.auth.hasPermission('cms.page.manage'));
+  readonly publicSlug = signal('');
+  readonly previewOpen = signal(false);
+  readonly pageLimits: Record<string, number> = {
+    title: 200, slug: 120, summary: 500, contentMarkdown: 500000, seoTitle: 70, seoDescription: 320
+  };
+  pageStatus(status: unknown) {
+    return status === 'PUBLISHED' ? 'منتشرشده' : status === 'DRAFT' ? 'پیش‌نویس' : display(status);
+  }
   config = computed(() => {
     const config = catalog[this.section()];
+    if (this.section() === 'cms') {
+      return this.canManagePages() ? config : {
+        ...config, resources: config.resources.map(resource => ({ ...resource, actions: [] }))
+      };
+    }
     if (!config || this.auth.hasPermission(this.section() + '.manage')) return config;
     return { ...config, resources: config.resources.filter(resource =>
       !resource.path.startsWith('/storefront/') && resource.path !== '/academy/applications')
@@ -106,7 +121,18 @@ export class WorkspaceComponent {
     const current = ++this.request;
     const res = this.resource();
     this.error.set(''); this.selected.set(null); this.page.set(0);
-    if (!res || (res.parent && !this.parent().trim())) { this.rows.set([]); this.loading.set(false); return; }
+    if (!res || (res.parent && !this.parent().trim()) || (this.section() === 'cms' && !this.canReadPages())) {
+      this.rows.set([]); this.loading.set(false); return;
+    }
+    if (this.section() === 'cms') {
+      this.publicSlug.set('');
+      this.api.get<Row>('/branding').subscribe({
+        next: branding => {
+          if (current === this.request) this.publicSlug.set(String(branding['publicSlug'] ?? ''));
+        },
+        error: () => {}
+      });
+    }
     const path = res.path.replace('{parent}', encodeURIComponent(this.parent().trim()));
     this.loading.set(true);
     this.api.get<Row[]>(path).subscribe({
@@ -177,7 +203,14 @@ export class WorkspaceComponent {
     if (!remove) photos.unshift(photo);
     this.photos.set(photos);
   }
-  rowActions(res: Resource | undefined) { return (res?.actions ?? []).filter(a => a.row); }
+  rowActions(res: Resource, row: Row) {
+    return (res.actions ?? []).filter(action => {
+      if (!action.row) return false;
+      if (this.section() !== 'cms' || action.edit) return true;
+      if (action.path.endsWith('/unpublish')) return row['status'] === 'PUBLISHED';
+      return row['status'] === 'DRAFT';
+    });
+  }
   topActions(res: Resource | undefined) { return (res?.actions ?? []).filter(a => !a.row); }
   related() {
     const paths = relatedPaths[this.resource()?.path ?? ''] ?? [];
@@ -212,6 +245,7 @@ export class WorkspaceComponent {
     this.reset(); this.index.set(index); this.parent.set(String(id)); this.load();
   }
   open(a: Action) {
+    this.previewOpen.set(false);
     if (a.row && !this.selected()) return;
     const version = ++this.formVersion;
     this.formError.set(''); this.values = {};
@@ -291,6 +325,26 @@ export class WorkspaceComponent {
         else body[field.key] = raw;
       }
     } catch (e) { this.formError.set(e instanceof SyntaxError ? 'ساختار JSON معتبر نیست.' : e instanceof Error ? e.message : 'ورودی معتبر نیست.'); return; }
+    if (this.section() === 'cms' && a.fields.length) {
+      const slug = String(body['slug']).trim();
+      const content = String(body['contentMarkdown'] ?? '');
+      if (!/^[a-z0-9](?:[a-z0-9-]{0,118}[a-z0-9])?$/.test(slug)) {
+        this.formError.set('نشانی باید از حروف کوچک انگلیسی و عدد تشکیل شود. خط تیره فقط در میان نشانی مجاز است.'); return;
+      }
+      if (['shop','courses','orders','checkout','cart'].includes(slug)) {
+        this.formError.set('این نشانی برای بخش دیگری از سایت رزرو شده است.'); return;
+      }
+      if (this.rows().some(row => row['slug'] === slug && (!a.edit || row['id'] !== this.selected()?.['id']))) {
+        this.formError.set('این نشانی قبلاً برای صفحه دیگری استفاده شده است.'); return;
+      }
+      if (!String(body['title']).trim() || !content.trim()) {
+        this.formError.set('عنوان و متن صفحه را وارد کنید.'); return;
+      }
+      if (/<\s*\/?\s*[a-z][^>]*>|javascript\s*:/i.test(content)) {
+        this.formError.set('از Markdown بدون HTML خام یا پیوند جاوااسکریپت استفاده کنید.'); return;
+      }
+      body['slug'] = slug;
+    }
     if (this.productForm() || this.courseForm()) body['gallery'] = this.photos();
     let payload: unknown = a.array ? body['items'] : Object.keys(body).length ? body : undefined;
     if (this.productForm() || this.courseForm()) {

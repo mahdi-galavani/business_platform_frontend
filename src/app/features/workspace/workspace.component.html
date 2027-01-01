@@ -19,9 +19,16 @@
   @if (resource(); as res) {
     <section class="panel">
       <div class="panel-heading">
-        <div><h2>{{ res.label }}</h2><p class="muted">فهرست و عملیات مرتبط</p></div>
+        <div><h2>{{ res.label }}</h2>
+          @if (section() === 'cms') {
+            <p class="muted">{{ !canReadPages() ? 'برای دیدن فهرست و انتشار، مجوز مشاهده صفحات لازم است.' :
+              canManagePages() ? 'صفحه جدید ابتدا پیش‌نویس است. برای نمایش در سایت از منوی عملیات، انتشار را انتخاب کنید.' : 'دسترسی شما فقط برای مشاهده است.' }}</p>
+          } @else { <p class="muted">فهرست و عملیات مرتبط</p> }
+        </div>
         <div class="button-row">
-          <button class="quiet-btn" (click)="load()" [disabled]="loading()"><app-icon name="refresh"/> به‌روزرسانی</button>
+          @if (section() !== 'cms' || canReadPages()) {
+            <button class="quiet-btn" (click)="load()" [disabled]="loading()"><app-icon name="refresh"/> به‌روزرسانی</button>
+          }
           @if (!res.parent) {
             @for (a of topActions(res); track a.label) {
               <button class="primary-btn" (click)="open(a)"><app-icon name="plus"/> {{ a.label }}</button>
@@ -40,7 +47,15 @@
       }
       @if (error()) { <div class="notice" role="alert">{{ error() }}</div> }
       @if (message()) { <div class="success" role="status">{{ message() }}</div> }
+      @if (section() !== 'cms' || canReadPages()) {
       <div [class]="section() === 'academy' ? 'academy-tools' : 'table-tools'">
+        @if (section() === 'cms') {
+          <select aria-label="وضعیت انتشار" [ngModel]="filters()['status'] || ''" (ngModelChange)="setFilter('status',$event)">
+            <option value="">همه وضعیت‌ها</option>
+            <option [value]="display('DRAFT')">پیش‌نویس</option>
+            <option [value]="display('PUBLISHED')">منتشرشده</option>
+          </select>
+        }
         <label class="search-box"><app-icon name="search"/><input placeholder="جست‌وجو در فهرست" [value]="search()" (input)="filter($any($event.target).value)"></label>
         @for (facet of facets(); track facet.key) {
           <label>{{ label(facet.key) }}
@@ -62,17 +77,23 @@
             @for (row of visible(); track $index) {
               <tr>
                 @for (col of res.columns; track col) {
-                  <td [class.id-cell]="col.endsWith('Id') || col === 'id'">{{ display(row[col]) }}</td>
+                  <td [class.id-cell]="col.endsWith('Id') || col === 'id'">
+                    @if (section() === 'cms' && col === 'status') {
+                      {{ pageStatus(row[col]) }}
+                    } @else if (section() === 'cms' && col === 'slug' && row['status'] === 'PUBLISHED' && publicSlug()) {
+                      <a dir="ltr" [routerLink]="['/site', publicSlug(), row[col]]" target="_blank" rel="noopener">{{ row[col] }} ↗</a>
+                    } @else { {{ display(row[col]) }} }
+                  </td>
                 }
                 <td><app-grid-actions [details]="row">
-                  @for (actionItem of rowActions(res); track actionItem.label) {
+                  @for (actionItem of rowActions(res, row); track actionItem.label) {
                     @if ((res.path !== '/academy/offerings' || row['simple']) &&
                          (res.path !== '/academy/applications' || (row['status']==='PENDING' && row['plan']!=='پیش‌ثبت‌نام'))) {
                     <button type="button" [class.danger]="actionItem.method === 'DELETE'"
                       (click)="selected.set(row); open(actionItem)">{{ actionItem.label }}</button>
                     }
                   }
-                  @if (res.path === '/academy/offerings' && !row['simple'] && rowActions(res).length) {
+                  @if (res.path === '/academy/offerings' && !row['simple'] && rowActions(res, row).length) {
                     <button type="button" (click)="changePublication(row)">{{ row['active'] ? 'غیرفعال‌سازی' : 'فعال‌سازی' }}</button>
                   }
                   @if (res.path === '/academy/classes') {
@@ -106,6 +127,7 @@
         <span>صفحه {{ (page() + 1).toLocaleString('fa-IR') }} از {{ pageCount().toLocaleString('fa-IR') }}</span>
         <button class="quiet-btn" [disabled]="page() + 1 >= pageCount()" (click)="page.set(page() + 1)">بعدی</button>
       </div>
+      }
     </section>
   }
 } @else {
@@ -138,11 +160,29 @@
       <div class="dialog-head"><h2>{{ a.label }}</h2><button class="icon-btn" aria-label="بستن" (click)="close()"><app-icon name="close"/></button></div>
       @if (a.method === 'DELETE') {
         <p>حذف «{{ selected()?.['name'] || selected()?.['title'] || selected()?.['id'] }}» را تأیید می‌کنید؟</p>
+      } @else if (section() === 'cms' && !a.fields.length) {
+        <p>{{ a.label }} صفحه «{{ selected()?.['title'] }}» را تأیید می‌کنید؟</p>
+      } @else if (section() === 'cms' && a.edit && selected()?.['status'] === 'PUBLISHED') {
+        <p class="notice">این صفحه منتشر شده است. با ذخیره، نسخه عمومی تغییر می‌کند.</p>
       } @else if (a.confirm) { <p class="muted">این عملیات روی داده‌های ردیف انتخاب‌شده اعمال می‌شود. اطلاعات را بررسی کنید.</p> }
       <form (ngSubmit)="submit()">
         <div class="form-grid">
           @for (field of a.fields; track field.key) {
-            @if (courseForm() && field.key === 'deposit' && values['format'] !== 'حضوری') {
+            @if (section() === 'cms') {
+              <label [class.full-field]="field.type === 'long'">
+                <span>{{ field.label }} {{ field.optional ? '(اختیاری)' : '*' }}</span>
+                @if (field.type === 'long') {
+                  <textarea [name]="field.key" [(ngModel)]="values[field.key]" [rows]="field.key === 'summary' ? 3 : 12"
+                    [attr.maxlength]="pageLimits[field.key]"></textarea>
+                } @else {
+                  <input [name]="field.key" [(ngModel)]="values[field.key]" [attr.maxlength]="pageLimits[field.key]"
+                    [dir]="field.key === 'slug' ? 'ltr' : 'rtl'" [placeholder]="field.key === 'slug' ? 'about-us' : ''">
+                }
+                <small class="muted">حداکثر {{ pageLimits[field.key].toLocaleString('fa-IR') }} نویسه
+                  @if (field.key === 'contentMarkdown') { · برای تیتر از <bdi dir="ltr">## عنوان</bdi> و برای تأکید از **متن** استفاده کنید. }
+                </small>
+              </label>
+            } @else if (courseForm() && field.key === 'deposit' && values['format'] !== 'حضوری') {
             } @else if (productForm() && field.key === 'categoryId') {
               <label>دسته‌بندی
                 <select name="categoryId" [(ngModel)]="values['categoryId']">
@@ -225,9 +265,15 @@
               [disabled]="photos().length >= 5 || reading() || busy()" (change)="addPhotos(upload)">
           </fieldset>
         }
-        @if (section() === 'cms' && values['contentMarkdown']) {
-          <details class="markdown-preview"><summary>پیش‌نمایش محتوا</summary>
-            <app-markdown [text]="$any(values['contentMarkdown'])"/>
+        @if (section() === 'cms' && a.method !== 'DELETE') {
+          <details class="markdown-preview" #preview (toggle)="previewOpen.set(preview.open)">
+            <summary>پیش‌نمایش محتوا</summary>
+            @if (previewOpen()) {
+              @let source = a.fields.length ? values : selected();
+              <h2>{{ source?.['title'] }}</h2>
+              <p>{{ source?.['summary'] }}</p>
+              <app-markdown [text]="$any(source?.['contentMarkdown'] || '')"/>
+            }
           </details>
         }
         @if (formError()) { <div class="notice" role="alert">{{ formError() }}</div> }
